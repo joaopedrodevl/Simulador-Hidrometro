@@ -1,39 +1,48 @@
-# 🚰 Sistema Hidrômetro v1
+# 🚰 Sistema Hidrômetro v2
 
 Esse é o primeiro projeto da disciplina de Padrões de Projeto do curso de Engenharia de Computação do IFPB campus Campina Grande.
 
-Sistema de simulação de hidrômetro desenvolvido em Java que simula a medição de consumo de água considerando diferentes tipos de fluidos (água ou ar), vazões e eventos como falta d'água.
+Sistema de simulação de hidrômetro desenvolvido em Java que simula a medição de consumo de água, considerando diferentes fluidos, vazões, eventos de falta d'água e interação do usuário em tempo real.
 
-![alt text](image.png)
+Para essa segunda versão, o simulador recebeu um painel de configuração interativo, permitindo ao usuário alterar a vazão de entrada durante a simulação. O painel também exibe o status da água (Normal/Falta) e a pressão atual, proporcionando uma experiência mais dinâmica e informativa.
+
+Também foi implementada a geração de imagens do display do hidrômetro a cada atualização dos décimos e centésimos de litro, salvando essas imagens em um diretório especificado na configuração.
+
+![painel](painel.png)
+![display](image.png)
 
 ## 📋 Índice
 
-- [Sobre o Projeto](#sobre-o-projeto)
-- [Funcionalidades](#funcionalidades)
-- [Estrutura do Projeto](#estrutura-do-projeto)
-- [Tecnologias](#tecnologias)
-- [Como Executar](#como-executar)
-- [Configuração](#configuração)
-- [Diagrama UML](#diagrama-uml)
-- [Arquitetura do Sistema](#arquitetura-do-sistema)
+- [Sobre o Projeto](#-sobre-o-projeto)
+- [Funcionalidades](#-funcionalidades)
+- [Estrutura do Projeto](#-estrutura-do-projeto)
+- [Tecnologias](#️-tecnologias)
+- [Como Executar](#-como-executar)
+- [Configuração](#️-configuração)
+- [Diagrama UML](#-diagrama-uml)
+- [Arquitetura do Sistema](#-arquitetura-do-sistema)
 
 ## 🎯 Sobre o Projeto
 
-O Sistema Hidrômetro é uma aplicação que simula o funcionamento de um hidrômetro real, considerando:
-- Medição de consumo através de canos de entrada e saída
-- Diferentes tipos de fluidos (água e ar)
-- Eventos de falta d'água
-- Interface de display para visualização
-- Configurações personalizáveis via JSON
+O Sistema Hidrômetro é uma aplicação que simula o funcionamento de um hidrômetro real, incluindo:
+- Medição de consumo através de canos de entrada e saída.
+- Diferenciação de fluidos (água e ar) e seu impacto na medição.
+- Simulação de eventos programados de falta d'água.
+- Geração de imagens (`.jpeg`) do estado do hidrômetro a cada atualização no valor do centésimos + décimos de litros.
+- Um display visual do medidor e um painel de controle interativo para alterar parâmetros da simulação em tempo real.
 
 ## ⚡ Funcionalidades
 
-- ✅ Simulação de medição de consumo de água
-- ✅ Suporte a diferentes tipos de fluidos (água/ar)
-- ✅ Simulação de eventos de falta d'água
-- ✅ Display em tempo real do consumo
-- ✅ Configuração flexível via arquivo JSON
-- ✅ Cálculo de volume considerando porcentagem de ar
+- ✅ **Simulação de Medição:** Cálculo de consumo baseado em vazão e pressão.
+- ✅ **Diferenciação de Fluidos:** Suporte para `ÁGUA` e `AR`, com fator de contagem para o ar.
+- ✅ **Eventos de Falta D'água:** Simula interrupções no fornecimento de água.
+- ✅ **Display Visual:** Interface gráfica (`Swing`) que exibe o estado do hidrômetro em tempo real.
+- ✅ **Painel de Controle Interativo:** Permite ao usuário alterar a vazão de entrada durante a simulação.
+- ✅ **Status em Tempo Real:** O painel de controle exibe o status da água (Normal/Falta) e a pressão atual.
+- ✅ **Geração de Imagens:** Salva uma imagem do display a cada segundo da simulação.
+- ✅ **Configuração Flexível:** Parâmetros da simulação são carregados de um arquivo `config.json`.
+- ✅ **Contador com Rolagem:** Suporte a contador que rola após atingir 999999.99 m³.
+- ✅ **Simulação Temporizada:** Controle de duração da simulação com encerramento automático.
 
 ## 📁 Estrutura do Projeto
 
@@ -46,28 +55,27 @@ hidrometro_v1/
 │   │   │   ├── config/
 │   │   │   │   └── Configuracao.java        # Gerenciamento de configurações
 │   │   │   ├── core/
-│   │   │   │   ├── Simulador.java           # Controle da simulação
+│   │   │   │   ├── Simulador.java           # Orquestrador da simulação (Observer)
 │   │   │   │   ├── abstracts/
-│   │   │   │   │   └── Cano.java            # Classe abstrata base para canos
+│   │   │   │   │   └── Cano.java            # Classe base para canos
 │   │   │   │   ├── components/
-│   │   │   │   │   ├── CanoEntrada.java     # Implementação do cano de entrada
-│   │   │   │   │   ├── CanoSaida.java       # Implementação do cano de saída
-│   │   │   │   │   ├── Hidrometro.java      # Componente principal do hidrômetro
+│   │   │   │   │   ├── Hidrometro.java      # Componente principal
+│   │   │   │   │   ├── CanoEntrada.java     # Cano de entrada do sistema
+│   │   │   │   │   ├── CanoSaida.java       # Cano de saída do sistema
 │   │   │   │   │   └── Medidor.java         # Lógica de medição
 │   │   │   │   ├── events/
-│   │   │   │   │   └── FaltaAgua.java       # Simulação de eventos de falta d'água
+│   │   │   │   │   └── FaltaAgua.java       # Lógica de eventos de falta d'água
 │   │   │   │   └── ui/
-│   │   │   │       └── Display.java         # Interface de usuário
+│   │   │   │       ├── Display.java         # UI do hidrômetro
+│   │   │   │       ├── PainelControle.java  # UI de controle (Subject)
+│   │   │   │       └── PainelControleObserver.java # Interface do Observer
 │   │   │   ├── dto/
 │   │   │   │   └── ConfiguracaoDTO.java     # Objeto de transferência de dados
 │   │   │   └── utils/
 │   │   │       └── TipoFluido.java          # Enum para tipos de fluidos
 │   │   └── resources/
-│   │       └── images/
-│   │           └── hidrometro.png           # Recursos visuais
+│   │       └── images/hidrometro.png
 │   └── test/
-│       ├── java/                            # Testes unitários
-│       └── resources/                       # Recursos para testes
 ├── config.json                              # Arquivo de configuração
 └── README.md                                # Documentação do projeto
 ```
@@ -75,165 +83,112 @@ hidrometro_v1/
 ## 🛠️ Tecnologias
 
 - **Java 21+**
-- **Jackson** para processamento JSON
-- **Mermaid** para diagramação UML
+- **Swing** para a interface gráfica
+- **Jackson** para processamento de JSON
+- **Gradle** para gerenciamento de dependências e build
 
 ## 🚀 Como Executar
 
 ### **Pré-requisitos:**
-- **Java 21+** instalado
-- **Git** (para clonar o repositório)
+- **Java 21+** instalado e configurado no `PATH`.
+- **Git** (para clonar o repositório).
 
 ### **Passos para execução:**
 
-1. **Clone o repositório**
-   ```bash
-   git clone https://github.com/joaopedrodevl/Simulador-Hidrometro
-   cd hidrometro_v1
-   ```
+1.  **Clone o repositório**
+    ```bash
+    git clone https://github.com/joaopedrodevl/Simulador-Hidrometro
+    cd Simulador-Hidrometro
+    ```
 
-2. **Execute com Gradle Wrapper**
-   
-   **No Windows:**
-   ```cmd
-   # Compilar o projeto
-   gradlew.bat build
-   
-   # Executar a aplicação
-   gradlew.bat run
-   ```
-   
-   **No Linux/macOS:**
-   ```bash
-   # Compilar o projeto
-   ./gradlew build
-   
-   # Executar a aplicação
-   ./gradlew run
-   ```
+2.  **Execute com Gradle Wrapper**
 
-### **Comandos alternativos:**
+    **No Windows:**
+    ```cmd
+    # Compila o projeto e baixa as dependências
+    gradlew.bat build
+    
+    # Executa a aplicação
+    gradlew.bat run
+    ```
 
-```bash
-# Limpar builds anteriores
-./gradlew clean
+    **No Linux/macOS:**
+    ```bash
+    # Garante permissão de execução para o wrapper
+    chmod +x gradlew
 
-# Compilar sem executar testes
-./gradlew build -x test
-
-# Executar apenas os testes
-./gradlew test
-
-# Gerar documentação
-./gradlew javadoc
-```
-
-### **Resolução de Problemas:**
-
-#### ❌ **Erro de permissão no Linux/macOS:**
-```bash
-chmod +x gradlew
-./gradlew run
-```
-
-#### ❌ **Java não encontrado:**
-```bash
-# Verificar versão do Java
-java -version
-
-# Definir JAVA_HOME se necessário
-export JAVA_HOME=/path/to/java21
-```
-
-#### ❌ **Dependências não baixadas:**
-```bash
-# Forçar download das dependências
-./gradlew build --refresh-dependencies
-```
+    # Compila o projeto e baixa as dependências
+    ./gradlew build
+    
+    # Executa a aplicação
+    ./gradlew run
+    ```
+    Ao executar, duas janelas serão abertas: o **Display do Hidrômetro** e o **Painel de Controle**.
 
 ## ⚙️ Configuração
 
-O sistema utiliza o arquivo `config.json` para configuração dos parâmetros:
+O sistema utiliza o arquivo `config.json` para definir os parâmetros iniciais da simulação:
 
 ```json
 {
   "diametroCanoEntradaEmMilimetros": 20.0,
   "diametroCanoSaidaEmMilimetros": 20.0,
   "fatorPorcentagemArAConsiderar": 10,
-  "vazaoEmMilimetrosPorSegundoEntrada": 100.0,
-  "vazaoEmMilimetrosPorSegundoSaida": 100.0,
-  "quantasVezesDeveFaltarAguaPorDia": 0,
-  "duracaoMinimaEmSegundosDaFaltaDeAgua": 0,
-  "duracaoMaximaEmSegundosDaFaltaDeAgua": 0,
+  "vazaoEmLitrosPorSegundoEntrada": 2.0,
+  "vazaoEmLitrosPorSegundoSaida": 2.0,
+  "pressaoMinima": 1.0,
+  "pressaoMaxima": 5.0,
+  "quantasVezesDeveFaltarAguaPorDia": 1,
+  "duracaoMinimaEmSegundosDaFaltaDeAgua": 2,
+  "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,
   "tempoSimulacaoEmSegundos": 30,
-  "atualizarDisplayHidrometroEmSegundos": 1
+  "atualizarDisplayHidrometroEmSegundos": 1,
+  "diretorioSalvarImagens": "./Medicoes_numeroMatricula"
 }
 ```
 
-## 📊 Diagrama UML
 
-### Diagrama de Classes
+## 📊 Diagrama UML
 
 ```mermaid
 classDiagram
+    direction TB
+
     class Main {
         +main(String[] args)
         -getSimulador(Configuracao): Simulador
     }
 
-    class Configuracao {
-        -objectMapper: ObjectMapper
-        -configuracaoDTO: ConfiguracaoDTO
-        +Configuracao(ObjectMapper)
-        -carregaArquivo(): void
-        +getConfiguracaoDTO(): ConfiguracaoDTO
+    class Simulador {
+        <<Observer>>
+        -configuracao: Configuracao
+        -hidrometro: Hidrometro
+        -eventoFaltaAgua: FaltaAgua
+        -painelControle: PainelControle
+        -frame: JFrame
+        +execute()
+        +onVazaoEntradaAlterada(double)
     }
 
-    class ObjectMapper {
-        <<external>>
-        +readValue(File, Class): Object
+    class PainelControle {
+        <<Subject>>
+        -observers: List~PainelControleObserver~
+        -inputVazao: JTextField
+        -botaoAtualizar: JButton
+        -labelInfo: JLabel
+        -labelStatusAgua: JLabel
+        -labelPressaoEntrada: JLabel
+        +addObserver(PainelControleObserver)
+        +removeObserver(PainelControleObserver)
+        -notificarVazao()
+        +atualizarInfo(String)
+        +atualizarStatusSimulacao(boolean, double)
+        -addListeners()
     }
 
-    class ConfiguracaoDTO {
-        <<record>>
-        +diametroCanoEntradaEmMilimetros: double
-        +diametroCanoSaidaEmMilimetros: double
-        +fatorPorcentagemArAConsiderar: int
-        +vazaoEmMilimetrosPorSegundoEntrada: double
-        +vazaoEmMilimetrosPorSegundoSaida: double
-        +quantasVezesDeveFaltarAguaPorDia: int
-        +duracaoMinimaEmSegundosDaFaltaDeAgua: int
-        +duracaoMaximaEmSegundosDaFaltaDeAgua: int
-        +tempoSimulacaoEmSegundos: int
-        +atualizarDisplayHidrometroEmSegundos: int
-    }
-
-    class Cano {
-        <<abstract>>
-        -tipoFluido: TipoFluido
-        -diametroMM: double
-        -vazao: double
-        +Cano(TipoFluido, double, double)
-        -validaInput(double, String): double
-        +getVazaoEmMetros(): double
-        +getRaioEmMetros(): double
-        +getDiametroCanoEmMetros(): double
-        +getTipoFluido(): TipoFluido
-        +setTipoFluido(TipoFluido): void
-    }
-
-    class CanoEntrada {
-        +CanoEntrada(TipoFluido, double, double)
-    }
-
-    class CanoSaida {
-        +CanoSaida(TipoFluido, double, double)
-    }
-
-    class TipoFluido {
-        <<enumeration>>
-        AGUA
-        AR
+    class PainelControleObserver {
+        <<interface>>
+        +onVazaoEntradaAlterada(double)
     }
 
     class Hidrometro {
@@ -246,21 +201,17 @@ classDiagram
         -emFaltaAgua: boolean
         -contadorRolado: int
         -LIMITE_M3: double
-        +Hidrometro(CanoEntrada, CanoSaida, Medidor, Display)
-        +medir(List~FaltaAgua~): void
+        +medir(List~FaltaAgua~)
+        +emFaltaDeAgua(): boolean
+        +getCanoEntrada(): CanoEntrada
         +getDisplay(): Display
-    }
-
-    class Medidor {
-        -FATOR_AR_PORCENTAGEM: int
-        +Medidor(int)
-        +calcularPassagemAgua(double, double, TipoFluido): double
+        +getValorPassagemAguaTotalAtual(): double
     }
 
     class Display {
         -imagemHidrometro: BufferedImage
         -digitos: String
-        -emFaltaAgua: boolean
+        -nomeArquivoAnterior: String
         -digitoMilharM3: int
         -digitoCentenaM3: int
         -digitoDezenaM3: int
@@ -269,24 +220,43 @@ classDiagram
         -digitoDezenaLitros: int
         -ponteiroLitros: int
         -ponteiroDecimosLitro: int
-        +Display()
-        +atualizarDisplay(double): void
+        +atualizarValores(double)
         +getDisplayFormatado(): String
-        +atualizarDados(): void
-        +alertaFaltaDeAgua(boolean): void
-        +posicaoPonteiros(Graphics2D, int, int, int): void
-        #paintComponent(Graphics): void
+        +salvarImagemDoDisplay(String)
+        +posicaoPonteiros(Graphics2D, int, int, int)
+        #paintComponent(Graphics)
     }
 
-    class JPanel {
-        <<external>>
+    class Cano {
+        <<abstract>>
+        -tipoFluido: TipoFluido
+        -diametroMM: double
+        -vazao: double
+        -pressao: double
+        +getVazao(): double
+        +getRaioEmMetros(): double
+        +getDiametroCanoEmMetros(): double
+        +getTipoFluido(): TipoFluido
+        +getPressao(): double
+        +setVazao(double)
+        +setPressao(double)
+        +setTipoFluido(TipoFluido)
+        -validaInput(double, String): double
+        -validaVazao(double): double
     }
 
-    class Simulador {
-        -configuracao: Configuracao
-        -hidrometro: Hidrometro
-        +Simulador(Configuracao, Hidrometro)
-        +execute(): void
+    class CanoEntrada {
+        +CanoEntrada(TipoFluido, double, double, double)
+    }
+
+    class CanoSaida {
+        +CanoSaida(TipoFluido, double, double, double)
+    }
+
+    class Medidor {
+        -FATOR_AR_PORCENTAGEM: int
+        -pressaoEntradaAnterior: double
+        +calcularPassagemAgua(CanoEntrada, CanoSaida): double
     }
 
     class FaltaAgua {
@@ -294,89 +264,98 @@ classDiagram
         -fimSegundos: int
         -faltasDeAgua: List~FaltaAgua~
         -random: Random
-        +FaltaAgua(int, int)
-        +gerarFaltaDeAgua(int, int, int): void
+        +gerarFaltaDeAgua(int, int, int)
         +getFaltasDeAgua(): List~FaltaAgua~
         +getInicioEmSegundos(): int
         +getFimSegundos(): int
     }
 
-    %% Relacionamentos com Cardinalidades
-    Main "1" --> "1" Configuracao : usa
-    Main "1" --> "1" Simulador : cria
+    class Configuracao {
+        -objectMapper: ObjectMapper
+        -configuracaoDTO: ConfiguracaoDTO
+        +getConfiguracaoDTO(): ConfiguracaoDTO
+        -carregaArquivo()
+    }
 
-    Configuracao "1" --> "1" ConfiguracaoDTO : contém
-    Configuracao "1" --> "1" ObjectMapper : usa
+    class ConfiguracaoDTO {
+        <<record>>
+        +diametroCanoEntradaEmMilimetros: double
+        +diametroCanoSaidaEmMilimetros: double
+        +fatorPorcentagemArAConsiderar: int
+        +vazaoEmLitrosPorSegundoEntrada: double
+        +vazaoEmLitrosPorSegundoSaida: double
+        +pressaoMinima: double
+        +pressaoMaxima: double
+        +quantasVezesDeveFaltarAguaPorDia: int
+        +duracaoMinimaEmSegundosDaFaltaDeAgua: int
+        +duracaoMaximaEmSegundosDaFaltaDeAgua: int
+        +tempoSimulacaoEmSegundos: int
+        +atualizarDisplayHidrometroEmSegundos: int
+        +diretorioSalvarImagens: String
+    }
 
-    CanoEntrada "1" --|> "1" Cano : herda
-    CanoSaida "1" --|> "1" Cano : herda
+    class TipoFluido {
+        <<enumeration>>
+        AR
+        AGUA
+    }
 
-    Cano "1" --> "1" TipoFluido : usa
+    %% Relacionamentos
+    Main ..> Simulador : "cria e executa"
+    Main ..> Configuracao : "cria"
 
-    Display "1" --|> "1" JPanel : herda
+    Simulador ..|> PainelControleObserver : "implementa"
+    Simulador *-- "1" Hidrometro : "controla"
+    Simulador *-- "1" Configuracao : "usa"
+    Simulador *-- "1" PainelControle : "interage com"
+    Simulador *-- "1" FaltaAgua : "cria evento"
 
-    Hidrometro "1" --> "1" CanoEntrada : possui
-    Hidrometro "1" --> "1" CanoSaida : possui
-    Hidrometro "1" --> "1" Medidor : possui
-    Hidrometro "1" --> "1" Display : possui
-    Hidrometro "1" --> "0..*" FaltaAgua : usa
+    PainelControle --|> JFrame : "herda"
+    PainelControle o-- "0..*" PainelControleObserver : "notifica"
 
-    Simulador "1" --> "1" Hidrometro : controla
-    Simulador "1" --> "1" Configuracao : usa
+    Hidrometro *-- "1" CanoEntrada : "possui"
+    Hidrometro *-- "1" CanoSaida : "possui"
+    Hidrometro *-- "1" Medidor : "possui"
+    Hidrometro *-- "1" Display : "possui"
+    Hidrometro ..> FaltaAgua : "usa em medir()"
 
-    FaltaAgua "1" --> "0..*" FaltaAgua : contém lista
+    Display --|> JPanel : "herda"
+    CanoEntrada --|> Cano : "herda"
+    CanoSaida --|> Cano : "herda"
+    Cano ..> TipoFluido : "usa"
+    Configuracao ..> ConfiguracaoDTO : "contém"
+    Configuracao ..> ObjectMapper : "usa"
 ```
-
-### 🔍 **Principais Relacionamentos Explicados:**
-
-1. **Main (1) → Configuracao (1)**: Uma instância do Main utiliza exatamente uma instância de Configuracao
-2. **Hidrometro (1) → Display (1)**: Cada hidrômetro possui exatamente um display
-3. **Hidrometro (1) → FaltaAgua (0..*)**: Um hidrômetro pode processar zero ou muitos eventos de falta d'água
-4. **Display (1) --|> JPanel (1)**: Display herda de JPanel (herança de biblioteca externa)
-5. **FaltaAgua (1) → FaltaAgua (0..*)**: Uma instância FaltaAgua gerencia uma lista de eventos
 
 ## 🏛️ Arquitetura do Sistema
 
-### **Camadas da Aplicação:**
+A aplicação é dividida em camadas para separar as responsabilidades:
 
-1. **Camada de Apresentação (`ui/`)**
-   - `Display.java` - Interface gráfica do hidrômetro
-   - Responsável pela visualização e interação com usuário
+1.  **Camada de Apresentação (`ui/`)**: Responsável pela interface com o usuário.
+    -   `Display`: Mostra o hidrômetro com dígitos e ponteiros visuais.
+    -   `PainelControle`: Permite a interação do usuário e exibe status em tempo real.
 
-2. **Camada de Negócio (`core/`)**
-   - `Hidrometro.java` - Lógica principal do sistema
-   - `Medidor.java` - Algoritmos de cálculo
-   - `Simulador.java` - Controle de simulação
+2.  **Camada de Negócio/Core (`core/`)**: Contém a lógica principal da simulação.
+    -   `Simulador`: Orquestra o tempo, eventos e coordena a simulação.
+    -   `Hidrometro`: Modela o objeto principal, gerencia estado e medições.
+    -   `Medidor`: Encapsula os algoritmos de cálculo de volume e pressão.
 
-3. **Camada de Dados (`config/`, `dto/`)**
-   - `Configuracao.java` - Acesso a configurações
-   - `ConfiguracaoDTO.java` - Estrutura de dados
+3.  **Camada de Domínio (`components/`, `abstracts/`, `utils/`, `events/`)**: Modela os objetos e conceitos do problema.
+    -   `Cano`, `CanoEntrada`, `CanoSaida`: Representam os componentes físicos do sistema.
+    -   `TipoFluido`: Define os tipos de fluido possíveis (ÁGUA/AR).
+    -   `FaltaAgua`: Gerencia eventos de interrupção no fornecimento.
 
-4. **Camada de Domínio (`abstracts/`, `components/`)**
-   - `Cano.java` - Modelagem abstrata
-   - `CanoEntrada.java`, `CanoSaida.java` - Implementações específicas
+4.  **Camada de Infraestrutura/Dados (`config/`, `dto/`)**: Lida com a persistência e o transporte de dados.
+    -   `Configuracao`: Carrega e gerencia o arquivo `config.json`.
+    -   `ConfiguracaoDTO`: Record imutável para transportar dados de configuração.
 
-## 📝 Responsabilidades das Classes
+### **Fluxo de Execução:**
 
-### 🔧 Core Components
-- **Hidrometro:** Coordena a medição de consumo e integra todos os componentes
-- **Medidor:** Executa cálculos de volume baseado nos canos de entrada e saída
-- **Display:** Apresenta informações do consumo ao usuário
-- **Cano (Abstract):** Define comportamento base para os canos do sistema
-
-### ⚙️ Configuration
-- **Configuracao:** Gerencia carregamento, validação e acesso aos dados de configuração
-- **ConfiguracaoDTO:** Contém todos os parâmetros de configuração do sistema (dados puros)
-
-### 🎯 Events
-- **FaltaAgua:** Simula cenários realistas de interrupção no fornecimento
-
-### 🎮 Simulation
-- **Simulador:** Controla o fluxo temporal e execução da simulação
-- **Main:** Inicializa e coordena toda a aplicação
-
-### 🛠️ Utilities
-- **TipoFluido:** Define tipos de fluidos
+1. **Inicialização**: `Main` carrega configurações e cria todas as dependências.
+2. **Setup**: `Simulador` configura timers e eventos de falta d'água.
+3. **Execução**: Loop principal atualiza medições, display e UI a cada segundo.
+4. **Interação**: `PainelControle` permite alteração de parâmetros em tempo real.
+5. **Finalização**: Simulação encerra automaticamente após tempo configurado.
 
 ---
 

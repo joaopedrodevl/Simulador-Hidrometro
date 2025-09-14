@@ -26,7 +26,7 @@ public class Hidrometro {
         this.display = display;
     }
 
-    public void medir(List<FaltaAgua> faltaAguaListAgua) {
+    public void medir(List<FaltaAgua> faltaAguaListAgua) throws Exception {
         tempoAtualSegundos++;
 
         boolean deveEstarEmFalta = false;
@@ -38,32 +38,43 @@ public class Hidrometro {
             }
         }
 
-        if  (deveEstarEmFalta && !emFaltaAgua) {
+        if  ((deveEstarEmFalta && !emFaltaAgua) || this.canoEntrada.getPressao() == 0.0) {
             canoEntrada.setTipoFluido(TipoFluido.AR);
             canoSaida.setTipoFluido(TipoFluido.AR);
             emFaltaAgua = true;
-            System.out.println("⚠️ FALTA DE ÁGUA!");
-            this.display.alertaFaltaDeAgua(true);
+            System.out.println("FALTA DE ÁGUA!");
         } else if (!deveEstarEmFalta && emFaltaAgua) {
             canoEntrada.setTipoFluido(TipoFluido.AGUA);
             canoSaida.setTipoFluido(TipoFluido.AGUA);
             emFaltaAgua = false;
-            this.display.alertaFaltaDeAgua(false);
-            System.out.println("✅ ÁGUA RESTABELECIDA!");
+            System.out.println("ÁGUA RESTABELECIDA!");
         }
 
-        valorPassagemAguaTotalAtual += this.medidor.calcularPassagemAgua(canoEntrada.getRaioEmMetros(), canoEntrada.getVazaoEmMetros(), canoEntrada.getTipoFluido());
+        valorPassagemAguaTotalAtual += this.medidor.calcularPassagemAgua(canoEntrada, canoSaida);
 
         if (valorPassagemAguaTotalAtual >= LIMITE_M3) {
             valorPassagemAguaTotalAtual = valorPassagemAguaTotalAtual - LIMITE_M3;
             this.contadorRolado++;
-            System.out.println("🔄 CONTADOR ROLADO! Volume excedeu " + LIMITE_M3 + " m³");
+            System.out.println("CONTADOR ROLADO! Volume excedeu " + LIMITE_M3 + " m³");
         }
 
-        display.atualizarDisplay(valorPassagemAguaTotalAtual);
+        System.out.println(display.getDisplayFormatado());
+        display.atualizarValores(valorPassagemAguaTotalAtual);
     }
 
     public Display getDisplay() {
         return display;
+    }
+
+    public double getValorPassagemAguaTotalAtual() {
+        return valorPassagemAguaTotalAtual;
+    }
+
+    public CanoEntrada getCanoEntrada() {
+        return canoEntrada;
+    }
+
+    public boolean emFaltaDeAgua() {
+        return this.emFaltaAgua;
     }
 }

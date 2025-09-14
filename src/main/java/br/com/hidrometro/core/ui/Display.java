@@ -4,13 +4,14 @@ import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.io.IOException;
 import java.util.Objects;
 
 public class Display extends JPanel {
     private static BufferedImage imagemHidrometro;
     private String digitos = "000000";
-    private boolean emFaltaAgua;
+    private static String nomeArquivoAnterior = "";
 
     private int digitoMilharM3;
     private int digitoCentenaM3;
@@ -22,7 +23,7 @@ public class Display extends JPanel {
     private int ponteiroLitros; // 0,001 m³
     private int ponteiroDecimosLitro; // 0,0001 m³
 
-    public void atualizarDisplay(double volumeTotalM3) {
+    public void atualizarValores(double volumeTotalM3) {
         long volumeEmDecimosLitro = (long) Math.floor(volumeTotalM3 * 10);
 
         ponteiroDecimosLitro = (int) (volumeEmDecimosLitro % 10);
@@ -48,7 +49,11 @@ public class Display extends JPanel {
 
         digitoMilharM3 = (int) (volumeEmDecimosLitro % 10);
 
-        System.out.println(this.getDisplayFormatado());
+        this.digitos = String.format("%d%d%d%d%d%d",
+                digitoMilharM3, digitoCentenaM3, digitoDezenaM3,
+                digitoUnidadeM3, digitoCentenaLitros, digitoDezenaLitros);
+
+        repaint();
     }
 
     public String getDisplayFormatado() {
@@ -75,13 +80,6 @@ public class Display extends JPanel {
         setPreferredSize(new Dimension(862, 660));
     }
 
-    public void atualizarDados() {
-        this.digitos = digitoMilharM3 + Integer.toString(digitoCentenaM3)
-                + digitoDezenaM3 + digitoUnidadeM3
-                + digitoCentenaLitros + digitoDezenaLitros;
-        repaint();
-    }
-
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -102,12 +100,6 @@ public class Display extends JPanel {
             g.drawString(String.valueOf(digitos.charAt(i)), xBase + i * espaco, yDigitos);
         }
 
-        if (this.emFaltaAgua) {
-            g.setColor(Color.RED);
-            g.setFont(new Font("Arial", Font.BOLD, 16));
-            g.drawString("Faltando água.", 10, 20);
-        }
-
         Graphics2D g2d = (Graphics2D) g.create();
 
         // Ponteiro água Decimos de Litro (do Meio)
@@ -115,10 +107,6 @@ public class Display extends JPanel {
 
         // Ponteiro água Litro (da Direita)
         posicaoPonteiros(g2d, 555, 415, ponteiroLitros);
-    }
-
-    public void alertaFaltaDeAgua(boolean emFaltaAgua) {
-        this.emFaltaAgua = emFaltaAgua;
     }
 
     public void posicaoPonteiros(Graphics2D g2d, int centerX, int centerY, int digito) {
@@ -130,5 +118,38 @@ public class Display extends JPanel {
         g2d.setColor(new Color(140, 43, 45));
         g2d.setStroke(new BasicStroke(5));
         g2d.drawLine(centerX, centerY, pontX, pontY);
+    }
+
+    public void salvarImagemDoDisplay(String diretorio) {
+        if (getWidth() <= 0 || getHeight() <= 0) return;
+        if (this.digitos.equals("000000")) return;
+
+        BufferedImage imagemHidrometro = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
+
+        Graphics2D g2d = imagemHidrometro.createGraphics();
+
+        this.paint(g2d);
+
+        g2d.dispose();
+
+        try {
+            File diretorioDestino = new File(diretorio);
+            if (!diretorioDestino.exists()) {
+                diretorioDestino.mkdirs();
+            }
+
+            String nomeArquivo = String.format("%d%d.jpeg", digitoCentenaLitros, digitoDezenaLitros);
+
+            if (!nomeArquivo.equals(nomeArquivoAnterior)) {
+                File arquivoDeSaida = new File(diretorio, nomeArquivo);
+
+                ImageIO.write(imagemHidrometro, "jpeg", arquivoDeSaida);
+                System.out.println("Imagem do display salva em: " + arquivoDeSaida.getAbsolutePath());
+                nomeArquivoAnterior = nomeArquivo;
+            }
+        } catch (IOException e) {
+            System.err.println("Erro ao salvar a imagem do display: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 }

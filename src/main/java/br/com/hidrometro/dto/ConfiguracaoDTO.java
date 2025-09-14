@@ -4,11 +4,14 @@ public record ConfiguracaoDTO (
         double diametroCanoEntradaEmMilimetros,
         double diametroCanoSaidaEmMilimetros,
         int fatorPorcentagemArAConsiderar,
-        double vazaoEmMilimetrosPorSegundoEntrada,
-        double vazaoEmMilimetrosPorSegundoSaida,
+        double vazaoEmLitrosPorSegundoEntrada,
+        double vazaoEmLitrosPorSegundoSaida,
+        double pressaoMinima,
+        double pressaoMaxima,
         int quantasVezesDeveFaltarAguaPorDia,
         int duracaoMinimaEmSegundosDaFaltaDeAgua,
         int duracaoMaximaEmSegundosDaFaltaDeAgua,
         int tempoSimulacaoEmSegundos,
-        int atualizarDisplayHidrometroEmSegundos
+        int atualizarDisplayHidrometroEmSegundos,
+        String diretorioSalvarImagens
 ) { }

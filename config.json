@@ -2,11 +2,14 @@
   "diametroCanoEntradaEmMilimetros": 20.0,
   "diametroCanoSaidaEmMilimetros": 20.0,
   "fatorPorcentagemArAConsiderar": 10,
-  "vazaoEmMilimetrosPorSegundoEntrada": 100.0,
-  "vazaoEmMilimetrosPorSegundoSaida": 100.0,
+  "vazaoEmLitrosPorSegundoEntrada": 2.0,
+  "vazaoEmLitrosPorSegundoSaida": 2.0,
+  "pressaoMinima": 1,
+  "pressaoMaxima": 5,
   "quantasVezesDeveFaltarAguaPorDia": 1,
   "duracaoMinimaEmSegundosDaFaltaDeAgua": 2,
   "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,
   "tempoSimulacaoEmSegundos": 30,
-  "atualizarDisplayHidrometroEmSegundos": 1
+  "atualizarDisplayHidrometroEmSegundos": 1,
+  "diretorioSalvarImagens": "./Medições_"
 }

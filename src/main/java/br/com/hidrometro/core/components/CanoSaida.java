@@ -4,7 +4,7 @@ import br.com.hidrometro.core.abstracts.Cano;
 import br.com.hidrometro.utils.TipoFluido;
 
 public class CanoSaida extends Cano {
-    public CanoSaida(TipoFluido tipoFluido, double diametroMM, double vazao) throws Exception {
-        super(tipoFluido, diametroMM, vazao);
+    public CanoSaida(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao) throws Exception {
+        super(tipoFluido, diametroMM, vazao, pressao);
     }
 }
