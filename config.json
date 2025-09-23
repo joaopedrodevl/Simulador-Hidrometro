@@ -11,5 +11,5 @@
   "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,
   "tempoSimulacaoEmSegundos": 30,
   "atualizarDisplayHidrometroEmSegundos": 1,
-  "diretorioSalvarImagens": "./Medições_"
+  "diretorioSalvarImagens": "./Medições_202311250037"
 }
