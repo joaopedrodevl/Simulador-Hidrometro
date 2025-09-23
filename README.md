@@ -150,133 +150,23 @@ O sistema utiliza o arquivo `config.json` para definir os parâmetros iniciais d
 
 ## 📊 Diagrama UML
 
+Desenvolvido com [Mermaid Live Editor](https://mermaid.live/)
+
 ```mermaid
 classDiagram
-    direction TB
-
+    %% Definição das classes principais
+    
     class Main {
-        +main(String[] args)
-        -getSimulador(Configuracao): Simulador
+        +main(args: String[]): void
+        -getSimulador(configuracao: Configuracao): Simulador
     }
-
-    class Simulador {
-        <<Observer>>
-        -configuracao: Configuracao
-        -hidrometro: Hidrometro
-        -eventoFaltaAgua: FaltaAgua
-        -painelControle: PainelControle
-        -frame: JFrame
-        +execute()
-        +onVazaoEntradaAlterada(double)
+    
+    class TipoFluido {
+        <<enumeration>>
+        AR
+        AGUA
     }
-
-    class PainelControle {
-        <<Subject>>
-        -observers: List~PainelControleObserver~
-        -inputVazao: JTextField
-        -botaoAtualizar: JButton
-        -labelInfo: JLabel
-        -labelStatusAgua: JLabel
-        -labelPressaoEntrada: JLabel
-        +addObserver(PainelControleObserver)
-        +removeObserver(PainelControleObserver)
-        -notificarVazao()
-        +atualizarInfo(String)
-        +atualizarStatusSimulacao(boolean, double)
-        -addListeners()
-    }
-
-    class PainelControleObserver {
-        <<interface>>
-        +onVazaoEntradaAlterada(double)
-    }
-
-    class Hidrometro {
-        -canoEntrada: CanoEntrada
-        -canoSaida: CanoSaida
-        -medidor: Medidor
-        -display: Display
-        -valorPassagemAguaTotalAtual: double
-        -tempoAtualSegundos: int
-        -emFaltaAgua: boolean
-        -contadorRolado: int
-        -LIMITE_M3: double
-        +medir(List~FaltaAgua~)
-        +emFaltaDeAgua(): boolean
-        +getCanoEntrada(): CanoEntrada
-        +getDisplay(): Display
-        +getValorPassagemAguaTotalAtual(): double
-    }
-
-    class Display {
-        -imagemHidrometro: BufferedImage
-        -digitos: String
-        -nomeArquivoAnterior: String
-        -digitoMilharM3: int
-        -digitoCentenaM3: int
-        -digitoDezenaM3: int
-        -digitoUnidadeM3: int
-        -digitoCentenaLitros: int
-        -digitoDezenaLitros: int
-        -ponteiroLitros: int
-        -ponteiroDecimosLitro: int
-        +atualizarValores(double)
-        +getDisplayFormatado(): String
-        +salvarImagemDoDisplay(String)
-        +posicaoPonteiros(Graphics2D, int, int, int)
-        #paintComponent(Graphics)
-    }
-
-    class Cano {
-        <<abstract>>
-        -tipoFluido: TipoFluido
-        -diametroMM: double
-        -vazao: double
-        -pressao: double
-        +getVazao(): double
-        +getRaioEmMetros(): double
-        +getDiametroCanoEmMetros(): double
-        +getTipoFluido(): TipoFluido
-        +getPressao(): double
-        +setVazao(double)
-        +setPressao(double)
-        +setTipoFluido(TipoFluido)
-        -validaInput(double, String): double
-        -validaVazao(double): double
-    }
-
-    class CanoEntrada {
-        +CanoEntrada(TipoFluido, double, double, double)
-    }
-
-    class CanoSaida {
-        +CanoSaida(TipoFluido, double, double, double)
-    }
-
-    class Medidor {
-        -FATOR_AR_PORCENTAGEM: int
-        -pressaoEntradaAnterior: double
-        +calcularPassagemAgua(CanoEntrada, CanoSaida): double
-    }
-
-    class FaltaAgua {
-        -inicioEmSegundos: int
-        -fimSegundos: int
-        -faltasDeAgua: List~FaltaAgua~
-        -random: Random
-        +gerarFaltaDeAgua(int, int, int)
-        +getFaltasDeAgua(): List~FaltaAgua~
-        +getInicioEmSegundos(): int
-        +getFimSegundos(): int
-    }
-
-    class Configuracao {
-        -objectMapper: ObjectMapper
-        -configuracaoDTO: ConfiguracaoDTO
-        +getConfiguracaoDTO(): ConfiguracaoDTO
-        -carregaArquivo()
-    }
-
+    
     class ConfiguracaoDTO {
         <<record>>
         +diametroCanoEntradaEmMilimetros: double
@@ -293,39 +183,168 @@ classDiagram
         +atualizarDisplayHidrometroEmSegundos: int
         +diretorioSalvarImagens: String
     }
-
-    class TipoFluido {
-        <<enumeration>>
-        AR
-        AGUA
+    
+    class Configuracao {
+        -objectMapper: ObjectMapper
+        -configuracaoDTO: ConfiguracaoDTO
+        +Configuracao(objectMapper: ObjectMapper)
+        -carregaArquivo(): void
+        +getConfiguracaoDTO(): ConfiguracaoDTO
     }
-
-    %% Relacionamentos
-    Main ..> Simulador : "cria e executa"
-    Main ..> Configuracao : "cria"
-
-    Simulador ..|> PainelControleObserver : "implementa"
-    Simulador *-- "1" Hidrometro : "controla"
-    Simulador *-- "1" Configuracao : "usa"
-    Simulador *-- "1" PainelControle : "interage com"
-    Simulador *-- "1" FaltaAgua : "cria evento"
-
-    PainelControle --|> JFrame : "herda"
-    PainelControle o-- "0..*" PainelControleObserver : "notifica"
-
-    Hidrometro *-- "1" CanoEntrada : "possui"
-    Hidrometro *-- "1" CanoSaida : "possui"
-    Hidrometro *-- "1" Medidor : "possui"
-    Hidrometro *-- "1" Display : "possui"
-    Hidrometro ..> FaltaAgua : "usa em medir()"
-
-    Display --|> JPanel : "herda"
-    CanoEntrada --|> Cano : "herda"
-    CanoSaida --|> Cano : "herda"
-    Cano ..> TipoFluido : "usa"
-    Configuracao ..> ConfiguracaoDTO : "contém"
-    Configuracao ..> ObjectMapper : "usa"
+    
+    class Cano {
+        <<abstract>>
+        #tipoFluido: TipoFluido
+        #diametroMM: double
+        #vazao: double
+        #pressao: double
+        +Cano(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double)
+        -validaInput(input: double, fieldName: String): double
+        -validaVazao(vazao: double): double
+        +getVazao(): double
+        +getRaioEmMetros(): double
+        +getDiametroCanoEmMetros(): double
+        +getTipoFluido(): TipoFluido
+        +setTipoFluido(tipoFluido: TipoFluido): void
+        +getPressao(): double
+        +setVazao(vazao: double): void
+        +setPressao(pressao: double): void
+    }
+    
+    class CanoEntrada {
+        +CanoEntrada(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double)
+    }
+    
+    class CanoSaida {
+        +CanoSaida(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double)
+    }
+    
+    class Medidor {
+        -FATOR_AR_PORCENTAGEM: int
+        -pressaoEntradaAnterior: double
+        +Medidor(FATOR_AR_PORCENTAGEM: int)
+        +calcularPassagemAgua(canoEntrada: CanoEntrada, canoSaida: CanoSaida): double
+    }
+    
+    class Display {
+        -imagemHidrometro: BufferedImage
+        -digitos: String
+        -nomeArquivoAnterior: String
+        -digitoMilharM3: int
+        -digitoCentenaM3: int
+        -digitoDezenaM3: int
+        -digitoUnidadeM3: int
+        -digitoCentenaLitros: int
+        -digitoDezenaLitros: int
+        -ponteiroLitros: int
+        -ponteiroDecimosLitro: int
+        +Display()
+        +atualizarValores(volumeTotalM3: double): void
+        +getDisplayFormatado(): String
+        #paintComponent(g: Graphics): void
+        +posicaoPonteiros(g2d: Graphics2D, centerX: int, centerY: int, digito: int): void
+        +salvarImagemDoDisplay(diretorio: String): void
+    }
+    
+    class PainelControleObserver {
+        <<interface>>
+        +onVazaoEntradaAlterada(novaVazao: double): void
+    }
+    
+    class PainelControle {
+        -observers: List~PainelControleObserver~
+        -inputVazao: JTextField
+        -labelInfo: JLabel
+        -botaoAtualizar: JButton
+        -labelStatusAgua: JLabel
+        -labelPressaoEntrada: JLabel
+        +PainelControle(vazaoEntrada: double)
+        -addListeners(): void
+        +addObserver(observer: PainelControleObserver): void
+        +removeObserver(observer: PainelControleObserver): void
+        -notificarVazao(): void
+        +atualizarInfo(texto: String): void
+        +atualizarStatusSimulacao(emFaltaAgua: boolean, pressaoAtual: double): void
+    }
+    
+    class FaltaAgua {
+        -inicioEmSegundos: int
+        -fimSegundos: int
+        -faltasDeAgua: List~FaltaAgua~
+        -random: Random
+        +FaltaAgua(inicioEmSegundos: int, duracaoEmSegundos: int)
+        +gerarFaltaDeAgua(vezes: int, duracaoMinimaEmSegundos: int, duracaoMaximaEmSegundos: int): void
+        +getFaltasDeAgua(): List~FaltaAgua~
+        +getInicioEmSegundos(): int
+        +getFimSegundos(): int
+    }
+    
+    class Hidrometro {
+        -canoEntrada: CanoEntrada
+        -canoSaida: CanoSaida
+        -medidor: Medidor
+        -display: Display
+        -valorPassagemAguaTotalAtual: double
+        -tempoAtualSegundos: int
+        -emFaltaAgua: boolean
+        -contadorRolado: int
+        -LIMITE_M3: double
+        +Hidrometro(canoEntrada: CanoEntrada, canoSaida: CanoSaida, medidor: Medidor, display: Display)
+        +medir(faltaAguaListAgua: List~FaltaAgua~): void
+        +getDisplay(): Display
+        +getValorPassagemAguaTotalAtual(): double
+        +getCanoEntrada(): CanoEntrada
+        +emFaltaDeAgua(): boolean
+    }
+    
+    class Simulador {
+        -configuracao: Configuracao
+        -hidrometro: Hidrometro
+        -eventoFaltaAgua: FaltaAgua
+        -painelControle: PainelControle
+        -frame: JFrame
+        +Simulador(configuracao: Configuracao, hidrometro: Hidrometro, painelControle: PainelControle)
+        +execute(): void
+        +onVazaoEntradaAlterada(novaVazao: double): void
+    }
+    
+    %% Relacionamentos de Herança
+    Cano <|-- CanoEntrada
+    Cano <|-- CanoSaida
+    
+    %% Relacionamentos de Implementação
+    PainelControleObserver <|.. Simulador
+    
+    %% Relacionamentos de Composição (com cardinalidades)
+    Hidrometro "1" *-- "1" CanoEntrada : contém
+    Hidrometro "1" *-- "1" CanoSaida : contém
+    Hidrometro "1" *-- "1" Medidor : contém
+    Hidrometro "1" *-- "1" Display : contém
+    
+    Simulador "1" *-- "1" Configuracao : contém
+    Simulador "1" *-- "1" Hidrometro : contém
+    Simulador "1" *-- "1" FaltaAgua : contém
+    Simulador "1" *-- "1" PainelControle : contém
+    
+    Configuracao "1" *-- "1" ConfiguracaoDTO : contém
+    
+    %% Relacionamentos de Agregação (com cardinalidades)
+    PainelControle "1" o-- "0..*" PainelControleObserver : observa
+    
+    %% Relacionamentos de Dependência (com cardinalidades)
+    Cano "1" ..> "1" TipoFluido : usa
+    Medidor "1" ..> "1" CanoEntrada : usa para cálculo
+    Medidor "1" ..> "1" CanoSaida : usa para cálculo
+    Medidor "1" ..> "1" TipoFluido : usa
+    Hidrometro "1" ..> "0..*" FaltaAgua : usa em medir()
+    Main "1" ..> "1" Configuracao : cria
+    Main "1" ..> "1" Simulador : cria e executa
 ```
+
+**Legenda das Cardinalidades:**
+- `1` = exatamente um
+- `0..*` = zero ou muitos  
+- `1..*` = um ou muitos
 
 ## 🏛️ Arquitetura do Sistema
 
