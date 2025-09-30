@@ -9,7 +9,7 @@
   "quantasVezesDeveFaltarAguaPorDia": 1,
   "duracaoMinimaEmSegundosDaFaltaDeAgua": 2,
   "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,
-  "tempoSimulacaoEmSegundos": 30,
+  "tempoSimulacaoEmSegundos": 1000,
   "atualizarDisplayHidrometroEmSegundos": 1,
   "diretorioSalvarImagens": "./Medições_"
 }

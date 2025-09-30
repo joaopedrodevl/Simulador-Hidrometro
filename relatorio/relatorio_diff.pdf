@@ -1,0 +1,3098 @@
+%PDF-1.4
+%����
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 3780 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(Resumo das alterações \(colaborador\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(1\) Suporte multitread para até 5 hidrômetros: implementei um `GerenciadorHidrometros` que) Tj
+0 -12 Td
+(inicializa várias instâncias de `Simulador` e as executa em um pool fixo de threads \(até 5) Tj
+0 -12 Td
+(simultâneos\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\) Isolamento por hidrômetro: cada `Simulador` possui seu próprio `Display`, `PainelControle`,) Tj
+0 -12 Td
+(`CanoEntrada`, `CanoSaida` e `Medidor`, com diretórios de imagens independentes \(por exemplo) Tj
+0 -12 Td
+(`./Medições_/hidrometro1`, `./Medições_/hidrometro2`, etc.\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3\) Simulador executável em thread: a classe `Simulador` agora implementa `Runnable` e usa um) Tj
+0 -12 Td
+(`ScheduledExecutorService` interno para agendar leituras, atualizações de UI e término da) Tj
+0 -12 Td
+(simulação, permitindo execução paralela sem conflito.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4\) Correções de compatibilidade: alinhei assinaturas e construtores \(por exemplo, criação dos) Tj
+0 -12 Td
+(componentes `CanoEntrada`, `CanoSaida`, `Medidor` diretamente no `Simulador`\) e adicionei um) Tj
+0 -12 Td
+(construtor auxiliar em `Configuracao` para aceitar `ConfiguracaoDTO` em memória.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(5\) UI e persistência: `Display` e `PainelControle` agora aceitam um identificador `id`, salvam) Tj
+0 -12 Td
+(imagens com nomes e pastas separadas por hidrômetro, e as janelas são posicionadas em cascata) Tj
+0 -12 Td
+(para facilitar visualização quando múltiplas instâncias estão ativas.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(6\) Correção de encoding: substituí strings acentuadas que causavam falha de compilação no) Tj
+0 -12 Td
+(Windows-1252 por versões ASCII \(ex: "ÁGUA" -> "AGUA"\). Caso prefira, posso restaurar os acentos) Tj
+0 -12 Td
+(e configurar compilação em UTF-8.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(7\) Pequenas melhorias pontuais: tratamento seguro de start/stop dos simuladores, proteção) Tj
+0 -12 Td
+(contra múltiplos starts \(AtomicBoolean\), e encerramento ordenado do Scheduler/ExecutorService.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Diff entre origin/main e dev_pablo.vieira ---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(\(arquivo: relatorio/diff_origin_main_vs_dev_pablo.vieira.txt\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(diff --git a/.gitignore b/.gitignore) Tj
+0 -12 Td
+(index b63da45..704b5c4 100644) Tj
+0 -12 Td
+(--- a/.gitignore) Tj
+0 -12 Td
+(+++ b/.gitignore) Tj
+0 -12 Td
+(@@ -39,4 +39,6 @@ bin/) Tj
+0 -12 Td
+(.vscode/) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(### Mac OS ###) Tj
+0 -12 Td
+(-.DS_Store) Tj
+0 -12 Td
+(\\ No newline at end of file) Tj
+0 -12 Td
+(+.DS_Store) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+/Medi├º├Áes_*) Tj
+0 -12 Td
+(\\ No newline at end of file) Tj
+0 -12 Td
+(diff --git a/README.md b/README.md) Tj
+0 -12 Td
+(index 657abd9..f8d8f72 100644) Tj
+0 -12 Td
+(--- a/README.md) Tj
+0 -12 Td
+(+++ b/README.md) Tj
+0 -12 Td
+(@@ -1,39 +1,48 @@) Tj
+0 -12 Td
+(-# ­ƒÜ░ Sistema Hidr├┤metro v1) Tj
+0 -12 Td
+(+# ­ƒÜ░ Sistema Hidr├┤metro v2) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Esse ├® o primeiro projeto da disciplina de Padr├Áes de Projeto do curso de Engenharia de) Tj
+0 -12 Td
+(Computa├º├úo do IFPB campus Campina Grande.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-Sistema de simula├º├úo de hidr├┤metro desenvolvido em Java que simula a medi├º├úo de consumo) Tj
+0 -12 Td
+(de ├ígua considerando diferentes tipos de fluidos \(├ígua ou ar\), vaz├Áes e eventos como falta) Tj
+0 -12 Td
+(d'├ígua.) Tj
+0 -12 Td
+(+Sistema de simula├º├úo de hidr├┤metro desenvolvido em Java que simula a medi├º├úo de consumo) Tj
+0 -12 Td
+(de ├ígua, considerando diferentes fluidos, vaz├Áes, eventos de falta d'├ígua e intera├º├úo do) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Length 3965 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(usu├írio em tempo real.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-![alt text]\(image.png\)) Tj
+0 -12 Td
+(+Para essa segunda vers├úo, o simulador recebeu um painel de configura├º├úo interativo,) Tj
+0 -12 Td
+(permitindo ao usu├írio alterar a vaz├úo de entrada durante a simula├º├úo. O painel tamb├®m) Tj
+0 -12 Td
+(exibe o status da ├ígua \(Normal/Falta\) e a press├úo atual, proporcionando uma experi├¬ncia mais) Tj
+0 -12 Td
+(din├ómica e informativa.) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+Tamb├®m foi implementada a gera├º├úo de imagens do display do hidr├┤metro a cada atualiza├º├úo) Tj
+0 -12 Td
+(dos d├®cimos e cent├®simos de litro, salvando essas imagens em um diret├│rio especificado na) Tj
+0 -12 Td
+(configura├º├úo.) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+![painel]\(painel.png\)) Tj
+0 -12 Td
+(+![display]\(image.png\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ­ƒôï ├ìndice) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-- [Sobre o Projeto]\(#sobre-o-projeto\)) Tj
+0 -12 Td
+(-- [Funcionalidades]\(#funcionalidades\)) Tj
+0 -12 Td
+(-- [Estrutura do Projeto]\(#estrutura-do-projeto\)) Tj
+0 -12 Td
+(-- [Tecnologias]\(#tecnologias\)) Tj
+0 -12 Td
+(-- [Como Executar]\(#como-executar\)) Tj
+0 -12 Td
+(-- [Configura├º├úo]\(#configura├º├úo\)) Tj
+0 -12 Td
+(-- [Diagrama UML]\(#diagrama-uml\)) Tj
+0 -12 Td
+(-- [Arquitetura do Sistema]\(#arquitetura-do-sistema\)) Tj
+0 -12 Td
+(+- [Sobre o Projeto]\(#-sobre-o-projeto\)) Tj
+0 -12 Td
+(+- [Funcionalidades]\(#-funcionalidades\)) Tj
+0 -12 Td
+(+- [Estrutura do Projeto]\(#-estrutura-do-projeto\)) Tj
+0 -12 Td
+(+- [Tecnologias]\(#´©Å-tecnologias\)) Tj
+0 -12 Td
+(+- [Como Executar]\(#-como-executar\)) Tj
+0 -12 Td
+(+- [Configura├º├úo]\(#´©Å-configura├º├úo\)) Tj
+0 -12 Td
+(+- [Diagrama UML]\(#-diagrama-uml\)) Tj
+0 -12 Td
+(+- [Arquitetura do Sistema]\(#-arquitetura-do-sistema\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ­ƒÄ» Sobre o Projeto) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-O Sistema Hidr├┤metro ├® uma aplica├º├úo que simula o funcionamento de um hidr├┤metro real,) Tj
+0 -12 Td
+(considerando:) Tj
+0 -12 Td
+(-- Medi├º├úo de consumo atrav├®s de canos de entrada e sa├¡da) Tj
+0 -12 Td
+(-- Diferentes tipos de fluidos \(├ígua e ar\)) Tj
+0 -12 Td
+(-- Eventos de falta d'├ígua) Tj
+0 -12 Td
+(-- Interface de display para visualiza├º├úo) Tj
+0 -12 Td
+(-- Configura├º├Áes personaliz├íveis via JSON) Tj
+0 -12 Td
+(+O Sistema Hidr├┤metro ├® uma aplica├º├úo que simula o funcionamento de um hidr├┤metro real,) Tj
+0 -12 Td
+(incluindo:) Tj
+0 -12 Td
+(+- Medi├º├úo de consumo atrav├®s de canos de entrada e sa├¡da.) Tj
+0 -12 Td
+(+- Diferencia├º├úo de fluidos \(├ígua e ar\) e seu impacto na medi├º├úo.) Tj
+0 -12 Td
+(+- Simula├º├úo de eventos programados de falta d'├ígua.) Tj
+0 -12 Td
+(+- Gera├º├úo de imagens \(`.jpeg`\) do estado do hidr├┤metro a cada atualiza├º├úo no valor do) Tj
+0 -12 Td
+(cent├®simos + d├®cimos de litros.) Tj
+0 -12 Td
+(+- Um display visual do medidor e um painel de controle interativo para alterar par├ómetros da) Tj
+0 -12 Td
+(simula├º├úo em tempo real.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ÔÜí Funcionalidades) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-- Ô£à Simula├º├úo de medi├º├úo de consumo de ├ígua) Tj
+0 -12 Td
+(-- Ô£à Suporte a diferentes tipos de fluidos \(├ígua/ar\)) Tj
+0 -12 Td
+(-- Ô£à Simula├º├úo de eventos de falta d'├ígua) Tj
+0 -12 Td
+(-- Ô£à Display em tempo real do consumo) Tj
+0 -12 Td
+(-- Ô£à Configura├º├úo flex├¡vel via arquivo JSON) Tj
+0 -12 Td
+(-- Ô£à C├ílculo de volume considerando porcentagem de ar) Tj
+0 -12 Td
+(+- Ô£à **Simula├º├úo de Medi├º├úo:** C├ílculo de consumo baseado em vaz├úo e press├úo.) Tj
+0 -12 Td
+(+- Ô£à **Diferencia├º├úo de Fluidos:** Suporte para `├üGUA` e `AR`, com fator de contagem para) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Length 5437 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(o ar.) Tj
+0 -12 Td
+(+- Ô£à **Eventos de Falta D'├ígua:** Simula interrup├º├Áes no fornecimento de ├ígua.) Tj
+0 -12 Td
+(+- Ô£à **Display Visual:** Interface gr├ífica \(`Swing`\) que exibe o estado do hidr├┤metro em) Tj
+0 -12 Td
+(tempo real.) Tj
+0 -12 Td
+(+- Ô£à **Painel de Controle Interativo:** Permite ao usu├írio alterar a vaz├úo de entrada) Tj
+0 -12 Td
+(durante a simula├º├úo.) Tj
+0 -12 Td
+(+- Ô£à **Status em Tempo Real:** O painel de controle exibe o status da ├ígua \(Normal/Falta\) e) Tj
+0 -12 Td
+(a press├úo atual.) Tj
+0 -12 Td
+(+- Ô£à **Gera├º├úo de Imagens:** Salva uma imagem do display a cada segundo da simula├º├úo.) Tj
+0 -12 Td
+(+- Ô£à **Configura├º├úo Flex├¡vel:** Par├ómetros da simula├º├úo s├úo carregados de um arquivo) Tj
+0 -12 Td
+(`config.json`.) Tj
+0 -12 Td
+(+- Ô£à **Contador com Rolagem:** Suporte a contador que rola ap├│s atingir 999999.99 m┬│.) Tj
+0 -12 Td
+(+- Ô£à **Simula├º├úo Temporizada:** Controle de dura├º├úo da simula├º├úo com encerramento) Tj
+0 -12 Td
+(autom├ítico.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ­ƒôü Estrutura do Projeto) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(@@ -46,28 +55,27 @@ hidrometro_v1/) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ config/) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Configuracao.java        # Gerenciamento de configura├º├Áes) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ core/) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Simulador.java           # Controle da simula├º├úo) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Simulador.java           # Orquestrador da simula├º├úo) Tj
+0 -12 Td
+(\(Observer\)) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ abstracts/) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Cano.java            # Classe abstrata base para canos) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Cano.java            # Classe base para canos) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ components/) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoEntrada.java     # Implementa├º├úo do cano de) Tj
+0 -12 Td
+(entrada) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoSaida.java       # Implementa├º├úo do cano de) Tj
+0 -12 Td
+(sa├¡da) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Hidrometro.java      # Componente principal do) Tj
+0 -12 Td
+(hidr├┤metro) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Hidrometro.java      # Componente principal) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoEntrada.java     # Cano de entrada do sistema) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoSaida.java       # Cano de sa├¡da do sistema) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Medidor.java         # L├│gica de medi├º├úo) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ events/) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ FaltaAgua.java       # Simula├º├úo de eventos de falta) Tj
+0 -12 Td
+(d'├ígua) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ FaltaAgua.java       # L├│gica de eventos de falta) Tj
+0 -12 Td
+(d'├ígua) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ ui/) Tj
+0 -12 Td
+(-Ôöé   Ôöé   Ôöé   Ôöé       ÔööÔöÇÔöÇ Display.java         # Interface de usu├írio) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé       Ôö£ÔöÇÔöÇ Display.java         # UI do hidr├┤metro) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé       Ôö£ÔöÇÔöÇ PainelControle.java  # UI de controle \(Subject\)) Tj
+0 -12 Td
+(+Ôöé   Ôöé   Ôöé   Ôöé       ÔööÔöÇÔöÇ PainelControleObserver.java # Interface do Observer) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ dto/) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ ConfiguracaoDTO.java     # Objeto de transfer├¬ncia de dados) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ utils/) Tj
+0 -12 Td
+(Ôöé   Ôöé   Ôöé       ÔööÔöÇÔöÇ TipoFluido.java          # Enum para tipos de fluidos) Tj
+0 -12 Td
+(Ôöé   Ôöé   ÔööÔöÇÔöÇ resources/) Tj
+0 -12 Td
+(-Ôöé   Ôöé       ÔööÔöÇÔöÇ images/) Tj
+0 -12 Td
+(-Ôöé   Ôöé           ÔööÔöÇÔöÇ hidrometro.png           # Recursos visuais) Tj
+0 -12 Td
+(+Ôöé   Ôöé       ÔööÔöÇÔöÇ images/hidrometro.png) Tj
+0 -12 Td
+(Ôöé   ÔööÔöÇÔöÇ test/) Tj
+0 -12 Td
+(-Ôöé       Ôö£ÔöÇÔöÇ java/                            # Testes unit├írios) Tj
+0 -12 Td
+(-Ôöé       ÔööÔöÇÔöÇ resources/                       # Recursos para testes) Tj
+0 -12 Td
+(Ôö£ÔöÇÔöÇ config.json                              # Arquivo de configura├º├úo) Tj
+0 -12 Td
+(ÔööÔöÇÔöÇ README.md                                # Documenta├º├úo do projeto) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(@@ -75,192 +83,153 @@ hidrometro_v1/) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Length 2217 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(## ­ƒøá´©Å Tecnologias) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(- **Java 21+**) Tj
+0 -12 Td
+(-- **Jackson** para processamento JSON) Tj
+0 -12 Td
+(-- **Mermaid** para diagrama├º├úo UML) Tj
+0 -12 Td
+(+- **Swing** para a interface gr├ífica) Tj
+0 -12 Td
+(+- **Jackson** para processamento de JSON) Tj
+0 -12 Td
+(+- **Gradle** para gerenciamento de depend├¬ncias e build) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ­ƒÜÇ Como Executar) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(### **Pr├®-requisitos:**) Tj
+0 -12 Td
+(-- **Java 21+** instalado) Tj
+0 -12 Td
+(-- **Git** \(para clonar o reposit├│rio\)) Tj
+0 -12 Td
+(+- **Java 21+** instalado e configurado no `PATH`.) Tj
+0 -12 Td
+(+- **Git** \(para clonar o reposit├│rio\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(### **Passos para execu├º├úo:**) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-1. **Clone o reposit├│rio**) Tj
+0 -12 Td
+(-   ```bash) Tj
+0 -12 Td
+(-   git clone https://github.com/joaopedrodevl/Simulador-Hidrometro) Tj
+0 -12 Td
+(-   cd hidrometro_v1) Tj
+0 -12 Td
+(-   ```) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-2. **Execute com Gradle Wrapper**) Tj
+0 -12 Td
+(-   ) Tj
+0 -12 Td
+(-   **No Windows:**) Tj
+0 -12 Td
+(-   ```cmd) Tj
+0 -12 Td
+(-   # Compilar o projeto) Tj
+0 -12 Td
+(-   gradlew.bat build) Tj
+0 -12 Td
+(-   ) Tj
+0 -12 Td
+(-   # Executar a aplica├º├úo) Tj
+0 -12 Td
+(-   gradlew.bat run) Tj
+0 -12 Td
+(-   ```) Tj
+0 -12 Td
+(-   ) Tj
+0 -12 Td
+(-   **No Linux/macOS:**) Tj
+0 -12 Td
+(-   ```bash) Tj
+0 -12 Td
+(-   # Compilar o projeto) Tj
+0 -12 Td
+(-   ./gradlew build) Tj
+0 -12 Td
+(-   ) Tj
+0 -12 Td
+(-   # Executar a aplica├º├úo) Tj
+0 -12 Td
+(-   ./gradlew run) Tj
+0 -12 Td
+(-   ```) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-### **Comandos alternativos:**) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-```bash) Tj
+0 -12 Td
+(-# Limpar builds anteriores) Tj
+0 -12 Td
+(-./gradlew clean) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-# Compilar sem executar testes) Tj
+0 -12 Td
+(-./gradlew build -x test) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-# Executar apenas os testes) Tj
+0 -12 Td
+(-./gradlew test) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-# Gerar documenta├º├úo) Tj
+0 -12 Td
+(-./gradlew javadoc) Tj
+0 -12 Td
+(-```) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-### **Resolu├º├úo de Problemas:**) Tj
+0 -12 Td
+(-) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Length 2543 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(-#### ÔØî **Erro de permiss├úo no Linux/macOS:**) Tj
+0 -12 Td
+(-```bash) Tj
+0 -12 Td
+(-chmod +x gradlew) Tj
+0 -12 Td
+(-./gradlew run) Tj
+0 -12 Td
+(-```) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-#### ÔØî **Java n├úo encontrado:**) Tj
+0 -12 Td
+(-```bash) Tj
+0 -12 Td
+(-# Verificar vers├úo do Java) Tj
+0 -12 Td
+(-java -version) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-# Definir JAVA_HOME se necess├írio) Tj
+0 -12 Td
+(-export JAVA_HOME=/path/to/java21) Tj
+0 -12 Td
+(-```) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-#### ÔØî **Depend├¬ncias n├úo baixadas:**) Tj
+0 -12 Td
+(-```bash) Tj
+0 -12 Td
+(-# For├ºar download das depend├¬ncias) Tj
+0 -12 Td
+(-./gradlew build --refresh-dependencies) Tj
+0 -12 Td
+(-```) Tj
+0 -12 Td
+(+1.  **Clone o reposit├│rio**) Tj
+0 -12 Td
+(+    ```bash) Tj
+0 -12 Td
+(+    git clone https://github.com/joaopedrodevl/Simulador-Hidrometro) Tj
+0 -12 Td
+(+    cd Simulador-Hidrometro) Tj
+0 -12 Td
+(+    ```) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+2.  **Execute com Gradle Wrapper**) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    **No Windows:**) Tj
+0 -12 Td
+(+    ```cmd) Tj
+0 -12 Td
+(+    # Compila o projeto e baixa as depend├¬ncias) Tj
+0 -12 Td
+(+    gradlew.bat build) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    # Executa a aplica├º├úo) Tj
+0 -12 Td
+(+    gradlew.bat run) Tj
+0 -12 Td
+(+    ```) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    **No Linux/macOS:**) Tj
+0 -12 Td
+(+    ```bash) Tj
+0 -12 Td
+(+    # Garante permiss├úo de execu├º├úo para o wrapper) Tj
+0 -12 Td
+(+    chmod +x gradlew) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    # Compila o projeto e baixa as depend├¬ncias) Tj
+0 -12 Td
+(+    ./gradlew build) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    # Executa a aplica├º├úo) Tj
+0 -12 Td
+(+    ./gradlew run) Tj
+0 -12 Td
+(+    ```) Tj
+0 -12 Td
+(+    Ao executar, duas janelas ser├úo abertas: o **Display do Hidr├┤metro** e o **Painel de) Tj
+0 -12 Td
+(Controle**.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ÔÜÖ´©Å Configura├º├úo) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-O sistema utiliza o arquivo `config.json` para configura├º├úo dos par├ómetros:) Tj
+0 -12 Td
+(+O sistema utiliza o arquivo `config.json` para definir os par├ómetros iniciais da simula├º├úo:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```json) Tj
+0 -12 Td
+({) Tj
+0 -12 Td
+("diametroCanoEntradaEmMilimetros": 20.0,) Tj
+0 -12 Td
+("diametroCanoSaidaEmMilimetros": 20.0,) Tj
+0 -12 Td
+("fatorPorcentagemArAConsiderar": 10,) Tj
+0 -12 Td
+(-  "vazaoEmMilimetrosPorSegundoEntrada": 100.0,) Tj
+0 -12 Td
+(-  "vazaoEmMilimetrosPorSegundoSaida": 100.0,) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Length 2690 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(-  "quantasVezesDeveFaltarAguaPorDia": 0,) Tj
+0 -12 Td
+(-  "duracaoMinimaEmSegundosDaFaltaDeAgua": 0,) Tj
+0 -12 Td
+(-  "duracaoMaximaEmSegundosDaFaltaDeAgua": 0,) Tj
+0 -12 Td
+(+  "vazaoEmLitrosPorSegundoEntrada": 2.0,) Tj
+0 -12 Td
+(+  "vazaoEmLitrosPorSegundoSaida": 2.0,) Tj
+0 -12 Td
+(+  "pressaoMinima": 1.0,) Tj
+0 -12 Td
+(+  "pressaoMaxima": 5.0,) Tj
+0 -12 Td
+(+  "quantasVezesDeveFaltarAguaPorDia": 1,) Tj
+0 -12 Td
+(+  "duracaoMinimaEmSegundosDaFaltaDeAgua": 2,) Tj
+0 -12 Td
+(+  "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,) Tj
+0 -12 Td
+("tempoSimulacaoEmSegundos": 30,) Tj
+0 -12 Td
+(-  "atualizarDisplayHidrometroEmSegundos": 1) Tj
+0 -12 Td
+(+  "atualizarDisplayHidrometroEmSegundos": 1,) Tj
+0 -12 Td
+(+  "diretorioSalvarImagens": "./Medicoes_numeroMatricula") Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(## ­ƒôè Diagrama UML) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### Diagrama de Classes) Tj
+0 -12 Td
+(+Desenvolvido com [Mermaid Live Editor]\(https://mermaid.live/\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```mermaid) Tj
+0 -12 Td
+(classDiagram) Tj
+0 -12 Td
+(+    %% Defini├º├úo das classes principais) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class Main {) Tj
+0 -12 Td
+(-        +main\(String[] args\)) Tj
+0 -12 Td
+(-        -getSimulador\(Configuracao\): Simulador) Tj
+0 -12 Td
+(+        +main\(args: String[]\): void) Tj
+0 -12 Td
+(+        -getSimulador\(configuracao: Configuracao\): Simulador) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    class Configuracao {) Tj
+0 -12 Td
+(-        -objectMapper: ObjectMapper) Tj
+0 -12 Td
+(-        -configuracaoDTO: ConfiguracaoDTO) Tj
+0 -12 Td
+(-        +Configuracao\(ObjectMapper\)) Tj
+0 -12 Td
+(-        -carregaArquivo\(\): void) Tj
+0 -12 Td
+(-        +getConfiguracaoDTO\(\): ConfiguracaoDTO) Tj
+0 -12 Td
+(-    }) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    class ObjectMapper {) Tj
+0 -12 Td
+(-        <<external>>) Tj
+0 -12 Td
+(-        +readValue\(File, Class\): Object) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    class TipoFluido {) Tj
+0 -12 Td
+(+        <<enumeration>>) Tj
+0 -12 Td
+(+        AR) Tj
+0 -12 Td
+(+        AGUA) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class ConfiguracaoDTO {) Tj
+0 -12 Td
+(<<record>>) Tj
+0 -12 Td
+(+diametroCanoEntradaEmMilimetros: double) Tj
+0 -12 Td
+(+diametroCanoSaidaEmMilimetros: double) Tj
+0 -12 Td
+(+fatorPorcentagemArAConsiderar: int) Tj
+0 -12 Td
+(-        +vazaoEmMilimetrosPorSegundoEntrada: double) Tj
+0 -12 Td
+(-        +vazaoEmMilimetrosPorSegundoSaida: double) Tj
+0 -12 Td
+(+        +vazaoEmLitrosPorSegundoEntrada: double) Tj
+0 -12 Td
+(+        +vazaoEmLitrosPorSegundoSaida: double) Tj
+0 -12 Td
+(+        +pressaoMinima: double) Tj
+ET
+endstream
+endobj
+11 0 obj
+<< /Length 2794 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+        +pressaoMaxima: double) Tj
+0 -12 Td
+(+quantasVezesDeveFaltarAguaPorDia: int) Tj
+0 -12 Td
+(+duracaoMinimaEmSegundosDaFaltaDeAgua: int) Tj
+0 -12 Td
+(+duracaoMaximaEmSegundosDaFaltaDeAgua: int) Tj
+0 -12 Td
+(+tempoSimulacaoEmSegundos: int) Tj
+0 -12 Td
+(+atualizarDisplayHidrometroEmSegundos: int) Tj
+0 -12 Td
+(+        +diretorioSalvarImagens: String) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    class Configuracao {) Tj
+0 -12 Td
+(+        -objectMapper: ObjectMapper) Tj
+0 -12 Td
+(+        -configuracaoDTO: ConfiguracaoDTO) Tj
+0 -12 Td
+(+        +Configuracao\(objectMapper: ObjectMapper\)) Tj
+0 -12 Td
+(+        -carregaArquivo\(\): void) Tj
+0 -12 Td
+(+        +getConfiguracaoDTO\(\): ConfiguracaoDTO) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class Cano {) Tj
+0 -12 Td
+(<<abstract>>) Tj
+0 -12 Td
+(-        -tipoFluido: TipoFluido) Tj
+0 -12 Td
+(-        -diametroMM: double) Tj
+0 -12 Td
+(-        -vazao: double) Tj
+0 -12 Td
+(-        +Cano\(TipoFluido, double, double\)) Tj
+0 -12 Td
+(-        -validaInput\(double, String\): double) Tj
+0 -12 Td
+(-        +getVazaoEmMetros\(\): double) Tj
+0 -12 Td
+(+        #tipoFluido: TipoFluido) Tj
+0 -12 Td
+(+        #diametroMM: double) Tj
+0 -12 Td
+(+        #vazao: double) Tj
+0 -12 Td
+(+        #pressao: double) Tj
+0 -12 Td
+(+        +Cano\(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double\)) Tj
+0 -12 Td
+(+        -validaInput\(input: double, fieldName: String\): double) Tj
+0 -12 Td
+(+        -validaVazao\(vazao: double\): double) Tj
+0 -12 Td
+(+        +getVazao\(\): double) Tj
+0 -12 Td
+(+getRaioEmMetros\(\): double) Tj
+0 -12 Td
+(+getDiametroCanoEmMetros\(\): double) Tj
+0 -12 Td
+(+getTipoFluido\(\): TipoFluido) Tj
+0 -12 Td
+(-        +setTipoFluido\(TipoFluido\): void) Tj
+0 -12 Td
+(+        +setTipoFluido\(tipoFluido: TipoFluido\): void) Tj
+0 -12 Td
+(+        +getPressao\(\): double) Tj
+0 -12 Td
+(+        +setVazao\(vazao: double\): void) Tj
+0 -12 Td
+(+        +setPressao\(pressao: double\): void) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class CanoEntrada {) Tj
+0 -12 Td
+(-        +CanoEntrada\(TipoFluido, double, double\)) Tj
+0 -12 Td
+(+        +CanoEntrada\(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao:) Tj
+0 -12 Td
+(double\)) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class CanoSaida {) Tj
+0 -12 Td
+(-        +CanoSaida\(TipoFluido, double, double\)) Tj
+0 -12 Td
+(+        +CanoSaida\(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double\)) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    class TipoFluido {) Tj
+0 -12 Td
+(-        <<enumeration>>) Tj
+0 -12 Td
+(-        AGUA) Tj
+0 -12 Td
+(-        AR) Tj
+0 -12 Td
+(-    }) Tj
+0 -12 Td
+(-) Tj
+ET
+endstream
+endobj
+12 0 obj
+<< /Length 2848 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(-    class Hidrometro {) Tj
+0 -12 Td
+(-        -canoEntrada: CanoEntrada) Tj
+0 -12 Td
+(-        -canoSaida: CanoSaida) Tj
+0 -12 Td
+(-        -medidor: Medidor) Tj
+0 -12 Td
+(-        -display: Display) Tj
+0 -12 Td
+(-        -valorPassagemAguaTotalAtual: double) Tj
+0 -12 Td
+(-        -tempoAtualSegundos: int) Tj
+0 -12 Td
+(-        -emFaltaAgua: boolean) Tj
+0 -12 Td
+(-        -contadorRolado: int) Tj
+0 -12 Td
+(-        -LIMITE_M3: double) Tj
+0 -12 Td
+(-        +Hidrometro\(CanoEntrada, CanoSaida, Medidor, Display\)) Tj
+0 -12 Td
+(-        +medir\(List~FaltaAgua~\): void) Tj
+0 -12 Td
+(-        +getDisplay\(\): Display) Tj
+0 -12 Td
+(-    }) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class Medidor {) Tj
+0 -12 Td
+(-FATOR_AR_PORCENTAGEM: int) Tj
+0 -12 Td
+(-        +Medidor\(int\)) Tj
+0 -12 Td
+(-        +calcularPassagemAgua\(double, double, TipoFluido\): double) Tj
+0 -12 Td
+(+        -pressaoEntradaAnterior: double) Tj
+0 -12 Td
+(+        +Medidor\(FATOR_AR_PORCENTAGEM: int\)) Tj
+0 -12 Td
+(+        +calcularPassagemAgua\(canoEntrada: CanoEntrada, canoSaida: CanoSaida\): double) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class Display {) Tj
+0 -12 Td
+(-imagemHidrometro: BufferedImage) Tj
+0 -12 Td
+(-digitos: String) Tj
+0 -12 Td
+(-        -emFaltaAgua: boolean) Tj
+0 -12 Td
+(+        -nomeArquivoAnterior: String) Tj
+0 -12 Td
+(-digitoMilharM3: int) Tj
+0 -12 Td
+(-digitoCentenaM3: int) Tj
+0 -12 Td
+(-digitoDezenaM3: int) Tj
+0 -12 Td
+(@@ -270,114 +239,143 @@ classDiagram) Tj
+0 -12 Td
+(-ponteiroLitros: int) Tj
+0 -12 Td
+(-ponteiroDecimosLitro: int) Tj
+0 -12 Td
+(+Display\(\)) Tj
+0 -12 Td
+(-        +atualizarDisplay\(double\): void) Tj
+0 -12 Td
+(+        +atualizarValores\(volumeTotalM3: double\): void) Tj
+0 -12 Td
+(+getDisplayFormatado\(\): String) Tj
+0 -12 Td
+(-        +atualizarDados\(\): void) Tj
+0 -12 Td
+(-        +alertaFaltaDeAgua\(boolean\): void) Tj
+0 -12 Td
+(-        +posicaoPonteiros\(Graphics2D, int, int, int\): void) Tj
+0 -12 Td
+(-        #paintComponent\(Graphics\): void) Tj
+0 -12 Td
+(+        #paintComponent\(g: Graphics\): void) Tj
+0 -12 Td
+(+        +posicaoPonteiros\(g2d: Graphics2D, centerX: int, centerY: int, digito: int\): void) Tj
+0 -12 Td
+(+        +salvarImagemDoDisplay\(diretorio: String\): void) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    class JPanel {) Tj
+0 -12 Td
+(-        <<external>>) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    class PainelControleObserver {) Tj
+0 -12 Td
+(+        <<interface>>) Tj
+0 -12 Td
+(+        +onVazaoEntradaAlterada\(novaVazao: double\): void) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    class Simulador {) Tj
+0 -12 Td
+(-        -configuracao: Configuracao) Tj
+0 -12 Td
+(-        -hidrometro: Hidrometro) Tj
+0 -12 Td
+(-        +Simulador\(Configuracao, Hidrometro\)) Tj
+0 -12 Td
+(-        +execute\(\): void) Tj
+ET
+endstream
+endobj
+13 0 obj
+<< /Length 2948 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+    ) Tj
+0 -12 Td
+(+    class PainelControle {) Tj
+0 -12 Td
+(+        -observers: List~PainelControleObserver~) Tj
+0 -12 Td
+(+        -inputVazao: JTextField) Tj
+0 -12 Td
+(+        -labelInfo: JLabel) Tj
+0 -12 Td
+(+        -botaoAtualizar: JButton) Tj
+0 -12 Td
+(+        -labelStatusAgua: JLabel) Tj
+0 -12 Td
+(+        -labelPressaoEntrada: JLabel) Tj
+0 -12 Td
+(+        +PainelControle\(vazaoEntrada: double\)) Tj
+0 -12 Td
+(+        -addListeners\(\): void) Tj
+0 -12 Td
+(+        +addObserver\(observer: PainelControleObserver\): void) Tj
+0 -12 Td
+(+        +removeObserver\(observer: PainelControleObserver\): void) Tj
+0 -12 Td
+(+        -notificarVazao\(\): void) Tj
+0 -12 Td
+(+        +atualizarInfo\(texto: String\): void) Tj
+0 -12 Td
+(+        +atualizarStatusSimulacao\(emFaltaAgua: boolean, pressaoAtual: double\): void) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(class FaltaAgua {) Tj
+0 -12 Td
+(-inicioEmSegundos: int) Tj
+0 -12 Td
+(-fimSegundos: int) Tj
+0 -12 Td
+(-faltasDeAgua: List~FaltaAgua~) Tj
+0 -12 Td
+(-random: Random) Tj
+0 -12 Td
+(-        +FaltaAgua\(int, int\)) Tj
+0 -12 Td
+(-        +gerarFaltaDeAgua\(int, int, int\): void) Tj
+0 -12 Td
+(+        +FaltaAgua\(inicioEmSegundos: int, duracaoEmSegundos: int\)) Tj
+0 -12 Td
+(+        +gerarFaltaDeAgua\(vezes: int, duracaoMinimaEmSegundos: int, duracaoMaximaEmSegundos:) Tj
+0 -12 Td
+(int\): void) Tj
+0 -12 Td
+(+getFaltasDeAgua\(\): List~FaltaAgua~) Tj
+0 -12 Td
+(+getInicioEmSegundos\(\): int) Tj
+0 -12 Td
+(+getFimSegundos\(\): int) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    %% Relacionamentos com Cardinalidades) Tj
+0 -12 Td
+(-    Main "1" --> "1" Configuracao : usa) Tj
+0 -12 Td
+(-    Main "1" --> "1" Simulador : cria) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    Configuracao "1" --> "1" ConfiguracaoDTO : cont├®m) Tj
+0 -12 Td
+(-    Configuracao "1" --> "1" ObjectMapper : usa) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    CanoEntrada "1" --|> "1" Cano : herda) Tj
+0 -12 Td
+(-    CanoSaida "1" --|> "1" Cano : herda) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    Cano "1" --> "1" TipoFluido : usa) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    Display "1" --|> "1" JPanel : herda) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    Hidrometro "1" --> "1" CanoEntrada : possui) Tj
+0 -12 Td
+(-    Hidrometro "1" --> "1" CanoSaida : possui) Tj
+0 -12 Td
+(-    Hidrometro "1" --> "1" Medidor : possui) Tj
+0 -12 Td
+(-    Hidrometro "1" --> "1" Display : possui) Tj
+0 -12 Td
+(-    Hidrometro "1" --> "0..*" FaltaAgua : usa) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    Simulador "1" --> "1" Hidrometro : controla) Tj
+0 -12 Td
+(-    Simulador "1" --> "1" Configuracao : usa) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-    FaltaAgua "1" --> "0..*" FaltaAgua : cont├®m lista) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    class Hidrometro {) Tj
+0 -12 Td
+(+        -canoEntrada: CanoEntrada) Tj
+0 -12 Td
+(+        -canoSaida: CanoSaida) Tj
+0 -12 Td
+(+        -medidor: Medidor) Tj
+0 -12 Td
+(+        -display: Display) Tj
+ET
+endstream
+endobj
+14 0 obj
+<< /Length 3314 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+        -valorPassagemAguaTotalAtual: double) Tj
+0 -12 Td
+(+        -tempoAtualSegundos: int) Tj
+0 -12 Td
+(+        -emFaltaAgua: boolean) Tj
+0 -12 Td
+(+        -contadorRolado: int) Tj
+0 -12 Td
+(+        -LIMITE_M3: double) Tj
+0 -12 Td
+(+        +Hidrometro\(canoEntrada: CanoEntrada, canoSaida: CanoSaida, medidor: Medidor, display:) Tj
+0 -12 Td
+(Display\)) Tj
+0 -12 Td
+(+        +medir\(faltaAguaListAgua: List~FaltaAgua~\): void) Tj
+0 -12 Td
+(+        +getDisplay\(\): Display) Tj
+0 -12 Td
+(+        +getValorPassagemAguaTotalAtual\(\): double) Tj
+0 -12 Td
+(+        +getCanoEntrada\(\): CanoEntrada) Tj
+0 -12 Td
+(+        +emFaltaDeAgua\(\): boolean) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    class Simulador {) Tj
+0 -12 Td
+(+        -configuracao: Configuracao) Tj
+0 -12 Td
+(+        -hidrometro: Hidrometro) Tj
+0 -12 Td
+(+        -eventoFaltaAgua: FaltaAgua) Tj
+0 -12 Td
+(+        -painelControle: PainelControle) Tj
+0 -12 Td
+(+        -frame: JFrame) Tj
+0 -12 Td
+(+        +Simulador\(configuracao: Configuracao, hidrometro: Hidrometro, painelControle:) Tj
+0 -12 Td
+(PainelControle\)) Tj
+0 -12 Td
+(+        +execute\(\): void) Tj
+0 -12 Td
+(+        +onVazaoEntradaAlterada\(novaVazao: double\): void) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    %% Relacionamentos de Heran├ºa) Tj
+0 -12 Td
+(+    Cano <|-- CanoEntrada) Tj
+0 -12 Td
+(+    Cano <|-- CanoSaida) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    %% Relacionamentos de Implementa├º├úo) Tj
+0 -12 Td
+(+    PainelControleObserver <|.. Simulador) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    %% Relacionamentos de Composi├º├úo \(com cardinalidades\)) Tj
+0 -12 Td
+(+    Hidrometro "1" *-- "1" CanoEntrada : cont├®m) Tj
+0 -12 Td
+(+    Hidrometro "1" *-- "1" CanoSaida : cont├®m) Tj
+0 -12 Td
+(+    Hidrometro "1" *-- "1" Medidor : cont├®m) Tj
+0 -12 Td
+(+    Hidrometro "1" *-- "1" Display : cont├®m) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    Simulador "1" *-- "1" Configuracao : cont├®m) Tj
+0 -12 Td
+(+    Simulador "1" *-- "1" Hidrometro : cont├®m) Tj
+0 -12 Td
+(+    Simulador "1" *-- "1" FaltaAgua : cont├®m) Tj
+0 -12 Td
+(+    Simulador "1" *-- "1" PainelControle : cont├®m) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    Configuracao "1" *-- "1" ConfiguracaoDTO : cont├®m) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    %% Relacionamentos de Agrega├º├úo \(com cardinalidades\)) Tj
+0 -12 Td
+(+    PainelControle "1" o-- "0..*" PainelControleObserver : observa) Tj
+0 -12 Td
+(+    ) Tj
+0 -12 Td
+(+    %% Relacionamentos de Depend├¬ncia \(com cardinalidades\)) Tj
+0 -12 Td
+(+    Cano "1" ..> "1" TipoFluido : usa) Tj
+0 -12 Td
+(+    Medidor "1" ..> "1" CanoEntrada : usa para c├ílculo) Tj
+0 -12 Td
+(+    Medidor "1" ..> "1" CanoSaida : usa para c├ílculo) Tj
+0 -12 Td
+(+    Medidor "1" ..> "1" TipoFluido : usa) Tj
+0 -12 Td
+(+    Hidrometro "1" ..> "0..*" FaltaAgua : usa em medir\(\)) Tj
+0 -12 Td
+(+    Main "1" ..> "1" Configuracao : cria) Tj
+0 -12 Td
+(+    Main "1" ..> "1" Simulador : cria e executa) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### ­ƒöì **Principais Relacionamentos Explicados:**) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-1. **Main \(1\) ÔåÆ Configuracao \(1\)**: Uma inst├óncia do Main utiliza exatamente uma inst├óncia) Tj
+0 -12 Td
+(de Configuracao) Tj
+ET
+endstream
+endobj
+15 0 obj
+<< /Length 4423 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(-2. **Hidrometro \(1\) ÔåÆ Display \(1\)**: Cada hidr├┤metro possui exatamente um display) Tj
+0 -12 Td
+(-3. **Hidrometro \(1\) ÔåÆ FaltaAgua \(0..*\)**: Um hidr├┤metro pode processar zero ou muitos) Tj
+0 -12 Td
+(eventos de falta d'├ígua) Tj
+0 -12 Td
+(-4. **Display \(1\) --|> JPanel \(1\)**: Display herda de JPanel \(heran├ºa de biblioteca externa\)) Tj
+0 -12 Td
+(-5. **FaltaAgua \(1\) ÔåÆ FaltaAgua \(0..*\)**: Uma inst├óncia FaltaAgua gerencia uma lista de) Tj
+0 -12 Td
+(eventos) Tj
+0 -12 Td
+(+**Legenda das Cardinalidades:**) Tj
+0 -12 Td
+(+- `1` = exatamente um) Tj
+0 -12 Td
+(+- `0..*` = zero ou muitos  ) Tj
+0 -12 Td
+(+- `1..*` = um ou muitos) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(## ­ƒÅø´©Å Arquitetura do Sistema) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### **Camadas da Aplica├º├úo:**) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-1. **Camada de Apresenta├º├úo \(`ui/`\)**) Tj
+0 -12 Td
+(-   - `Display.java` - Interface gr├ífica do hidr├┤metro) Tj
+0 -12 Td
+(-   - Respons├ível pela visualiza├º├úo e intera├º├úo com usu├írio) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-2. **Camada de Neg├│cio \(`core/`\)**) Tj
+0 -12 Td
+(-   - `Hidrometro.java` - L├│gica principal do sistema) Tj
+0 -12 Td
+(-   - `Medidor.java` - Algoritmos de c├ílculo) Tj
+0 -12 Td
+(-   - `Simulador.java` - Controle de simula├º├úo) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-3. **Camada de Dados \(`config/`, `dto/`\)**) Tj
+0 -12 Td
+(-   - `Configuracao.java` - Acesso a configura├º├Áes) Tj
+0 -12 Td
+(-   - `ConfiguracaoDTO.java` - Estrutura de dados) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(-4. **Camada de Dom├¡nio \(`abstracts/`, `components/`\)**) Tj
+0 -12 Td
+(-   - `Cano.java` - Modelagem abstrata) Tj
+0 -12 Td
+(-   - `CanoEntrada.java`, `CanoSaida.java` - Implementa├º├Áes espec├¡ficas) Tj
+0 -12 Td
+(+A aplica├º├úo ├® dividida em camadas para separar as responsabilidades:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-## ­ƒôØ Responsabilidades das Classes) Tj
+0 -12 Td
+(+1.  **Camada de Apresenta├º├úo \(`ui/`\)**: Respons├ível pela interface com o usu├írio.) Tj
+0 -12 Td
+(+    -   `Display`: Mostra o hidr├┤metro com d├¡gitos e ponteiros visuais.) Tj
+0 -12 Td
+(+    -   `PainelControle`: Permite a intera├º├úo do usu├írio e exibe status em tempo real.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### ­ƒöº Core Components) Tj
+0 -12 Td
+(-- **Hidrometro:** Coordena a medi├º├úo de consumo e integra todos os componentes) Tj
+0 -12 Td
+(-- **Medidor:** Executa c├ílculos de volume baseado nos canos de entrada e sa├¡da) Tj
+0 -12 Td
+(-- **Display:** Apresenta informa├º├Áes do consumo ao usu├írio) Tj
+0 -12 Td
+(-- **Cano \(Abstract\):** Define comportamento base para os canos do sistema) Tj
+0 -12 Td
+(+2.  **Camada de Neg├│cio/Core \(`core/`\)**: Cont├®m a l├│gica principal da simula├º├úo.) Tj
+0 -12 Td
+(+    -   `Simulador`: Orquestra o tempo, eventos e coordena a simula├º├úo.) Tj
+0 -12 Td
+(+    -   `Hidrometro`: Modela o objeto principal, gerencia estado e medi├º├Áes.) Tj
+0 -12 Td
+(+    -   `Medidor`: Encapsula os algoritmos de c├ílculo de volume e press├úo.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### ÔÜÖ´©Å Configuration) Tj
+0 -12 Td
+(-- **Configuracao:** Gerencia carregamento, valida├º├úo e acesso aos dados de configura├º├úo) Tj
+0 -12 Td
+(-- **ConfiguracaoDTO:** Cont├®m todos os par├ómetros de configura├º├úo do sistema \(dados puros\)) Tj
+0 -12 Td
+(+3.  **Camada de Dom├¡nio \(`components/`, `abstracts/`, `utils/`, `events/`\)**: Modela os) Tj
+0 -12 Td
+(objetos e conceitos do problema.) Tj
+0 -12 Td
+(+    -   `Cano`, `CanoEntrada`, `CanoSaida`: Representam os componentes f├¡sicos do sistema.) Tj
+0 -12 Td
+(+    -   `TipoFluido`: Define os tipos de fluido poss├¡veis \(├üGUA/AR\).) Tj
+0 -12 Td
+(+    -   `FaltaAgua`: Gerencia eventos de interrup├º├úo no fornecimento.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### ­ƒÄ» Events) Tj
+0 -12 Td
+(-- **FaltaAgua:** Simula cen├írios realistas de interrup├º├úo no fornecimento) Tj
+0 -12 Td
+(+4.  **Camada de Infraestrutura/Dados \(`config/`, `dto/`\)**: Lida com a persist├¬ncia e o) Tj
+0 -12 Td
+(transporte de dados.) Tj
+0 -12 Td
+(+    -   `Configuracao`: Carrega e gerencia o arquivo `config.json`.) Tj
+0 -12 Td
+(+    -   `ConfiguracaoDTO`: Record imut├ível para transportar dados de configura├º├úo.) Tj
+ET
+endstream
+endobj
+16 0 obj
+<< /Length 3590 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+() Tj
+0 -12 Td
+(-### ­ƒÄ« Simulation) Tj
+0 -12 Td
+(-- **Simulador:** Controla o fluxo temporal e execu├º├úo da simula├º├úo) Tj
+0 -12 Td
+(-- **Main:** Inicializa e coordena toda a aplica├º├úo) Tj
+0 -12 Td
+(+### **Fluxo de Execu├º├úo:**) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-### ­ƒøá´©Å Utilities) Tj
+0 -12 Td
+(-- **TipoFluido:** Define tipos de fluidos) Tj
+0 -12 Td
+(+1. **Inicializa├º├úo**: `Main` carrega configura├º├Áes e cria todas as depend├¬ncias.) Tj
+0 -12 Td
+(+2. **Setup**: `Simulador` configura timers e eventos de falta d'├ígua.) Tj
+0 -12 Td
+(+3. **Execu├º├úo**: Loop principal atualiza medi├º├Áes, display e UI a cada segundo.) Tj
+0 -12 Td
+(+4. **Intera├º├úo**: `PainelControle` permite altera├º├úo de par├ómetros em tempo real.) Tj
+0 -12 Td
+(+5. **Finaliza├º├úo**: Simula├º├úo encerra automaticamente ap├│s tempo configurado.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-*Desenvolvido como projeto para a disciplina de Padr├Áes de Projeto em Java 21+*) Tj
+0 -12 Td
+(+*Desenvolvido como projeto para a disciplina de Padr├Áes de Projeto em Java 21+*) Tj
+0 -12 Td
+(\\ No newline at end of file) Tj
+0 -12 Td
+(diff --git a/config.json b/config.json) Tj
+0 -12 Td
+(index 87ddf25..8f018f2 100644) Tj
+0 -12 Td
+(--- a/config.json) Tj
+0 -12 Td
+(+++ b/config.json) Tj
+0 -12 Td
+(@@ -2,11 +2,14 @@) Tj
+0 -12 Td
+("diametroCanoEntradaEmMilimetros": 20.0,) Tj
+0 -12 Td
+("diametroCanoSaidaEmMilimetros": 20.0,) Tj
+0 -12 Td
+("fatorPorcentagemArAConsiderar": 10,) Tj
+0 -12 Td
+(-  "vazaoEmMilimetrosPorSegundoEntrada": 100.0,) Tj
+0 -12 Td
+(-  "vazaoEmMilimetrosPorSegundoSaida": 100.0,) Tj
+0 -12 Td
+(+  "vazaoEmLitrosPorSegundoEntrada": 2.0,) Tj
+0 -12 Td
+(+  "vazaoEmLitrosPorSegundoSaida": 2.0,) Tj
+0 -12 Td
+(+  "pressaoMinima": 1,) Tj
+0 -12 Td
+(+  "pressaoMaxima": 5,) Tj
+0 -12 Td
+("quantasVezesDeveFaltarAguaPorDia": 1,) Tj
+0 -12 Td
+("duracaoMinimaEmSegundosDaFaltaDeAgua": 2,) Tj
+0 -12 Td
+("duracaoMaximaEmSegundosDaFaltaDeAgua": 5,) Tj
+0 -12 Td
+("tempoSimulacaoEmSegundos": 30,) Tj
+0 -12 Td
+(-  "atualizarDisplayHidrometroEmSegundos": 1) Tj
+0 -12 Td
+(+  "atualizarDisplayHidrometroEmSegundos": 1,) Tj
+0 -12 Td
+(+  "diretorioSalvarImagens": "./Medi├º├Áes_") Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(\\ No newline at end of file) Tj
+0 -12 Td
+(diff --git a/docs/Simulador Hidrometro v2 - Diagrama UML.docx.pdf b/docs/Simulador Hidrometro) Tj
+0 -12 Td
+(v2 - Diagrama UML.docx.pdf) Tj
+0 -12 Td
+(new file mode 100644) Tj
+0 -12 Td
+(index 0000000..3c71909) Tj
+0 -12 Td
+(--- /dev/null) Tj
+0 -12 Td
+(+++ b/docs/Simulador Hidrometro v2 - Diagrama UML.docx.pdf	) Tj
+0 -12 Td
+(@@ -0,0 +1,15 @@) Tj
+0 -12 Td
+(+INSTITUTO FEDERAL DE EDUCA├ç├âO, CI├èNCIA E TECNOLOGIA DA PARA├ìBA) Tj
+0 -12 Td
+(+                                   CAMPUS CAMPINA GRANDE) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+               CURSO SUPERIOR EM ENGENHARIA DE COMPUTA├ç├âO) Tj
+0 -12 Td
+(+                             DISCIPLINA PADR├òES DE PROJETOS) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+                             JO├âO PEDRO DO NASCIMENTO LIMA) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+   DIAGRAMA UML DO SIMULADOR DE HIDR├öMETRO ANAL├ôGICO \(SHA\)) Tj
+0 -12 Td
+(+                                               VERS├âO 2.0.0) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+                                        CAMPINA GRANDE-PB) Tj
+0 -12 Td
+(+                                                     2025) Tj
+0 -12 Td
+(+Voc├¬ pode ver melhor no modo interativo aqui: joaopedrodevl/Simulador-Hidrometro) Tj
+ET
+endstream
+endobj
+17 0 obj
+<< /Length 3880 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+) Tj
+0 -12 Td
+(diff --git a/painel.png b/painel.png) Tj
+0 -12 Td
+(new file mode 100644) Tj
+0 -12 Td
+(index 0000000..52204d6) Tj
+0 -12 Td
+(Binary files /dev/null and b/painel.png differ) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/Main.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/Main.java) Tj
+0 -12 Td
+(index 0af88d2..1dc7e30 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/Main.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/Main.java) Tj
+0 -12 Td
+(@@ -4,6 +4,7 @@ import br.com.hidrometro.config.Configuracao;) Tj
+0 -12 Td
+(import br.com.hidrometro.core.*;) Tj
+0 -12 Td
+(import br.com.hidrometro.core.components.*;) Tj
+0 -12 Td
+(import br.com.hidrometro.core.ui.Display;) Tj
+0 -12 Td
+(+import br.com.hidrometro.core.ui.PainelControle;) Tj
+0 -12 Td
+(import br.com.hidrometro.utils.TipoFluido;) Tj
+0 -12 Td
+(import com.fasterxml.jackson.databind.ObjectMapper;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(@@ -15,12 +16,13 @@ public class Main {) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(private static Simulador getSimulador\(Configuracao configuracao\) throws Exception {) Tj
+0 -12 Td
+(-        CanoEntrada canoEntrada = new CanoEntrada\(TipoFluido.AGUA,) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).diametroCanoEntradaEmMilimetros\(\),) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).vazaoEmMilimetrosPorSegundoEntrada\(\)\);) Tj
+0 -12 Td
+(-        CanoSaida canoSaida = new CanoSaida\(TipoFluido.AGUA,) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).diametroCanoSaidaEmMilimetros\(\),) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).vazaoEmMilimetrosPorSegundoSaida\(\)\);) Tj
+0 -12 Td
+(+        CanoEntrada canoEntrada = new CanoEntrada\(TipoFluido.AGUA,) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).diametroCanoEntradaEmMilimetros\(\),) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).vazaoEmLitrosPorSegundoEntrada\(\),) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).pressaoMinima\(\)\);) Tj
+0 -12 Td
+(+        CanoSaida canoSaida = new CanoSaida\(TipoFluido.AGUA,) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).diametroCanoSaidaEmMilimetros\(\),) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).vazaoEmLitrosPorSegundoSaida\(\),) Tj
+0 -12 Td
+(configuracao.getConfiguracaoDTO\(\).pressaoMaxima\(\)\);) Tj
+0 -12 Td
+(Medidor medidor = new) Tj
+0 -12 Td
+(Medidor\(configuracao.getConfiguracaoDTO\(\).fatorPorcentagemArAConsiderar\(\)\);) Tj
+0 -12 Td
+(Display display = new Display\(\);) Tj
+0 -12 Td
+(Hidrometro hidrometro = new Hidrometro\(canoEntrada, canoSaida, medidor, display\);) Tj
+0 -12 Td
+(+        PainelControle painelControle = new) Tj
+0 -12 Td
+(PainelControle\(configuracao.getConfiguracaoDTO\(\).vazaoEmLitrosPorSegundoEntrada\(\)\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-        return new Simulador\(configuracao, hidrometro\);) Tj
+0 -12 Td
+(+        return new Simulador\(configuracao, hidrometro, painelControle\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(\\ No newline at end of file) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/Simulador.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/Simulador.java) Tj
+0 -12 Td
+(index 072c88a..42411a5 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/Simulador.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/Simulador.java) Tj
+0 -12 Td
+(@@ -3,6 +3,8 @@ package br.com.hidrometro.core;) Tj
+0 -12 Td
+(import br.com.hidrometro.config.Configuracao;) Tj
+0 -12 Td
+(import br.com.hidrometro.core.components.Hidrometro;) Tj
+0 -12 Td
+(import br.com.hidrometro.core.events.FaltaAgua;) Tj
+0 -12 Td
+(+import br.com.hidrometro.core.ui.PainelControle;) Tj
+0 -12 Td
+(+import br.com.hidrometro.core.ui.PainelControleObserver;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(import javax.swing.*;) Tj
+0 -12 Td
+(import java.time.LocalDateTime;) Tj
+0 -12 Td
+(@@ -11,16 +13,18 @@ import java.util.concurrent.Executors;) Tj
+ET
+endstream
+endobj
+18 0 obj
+<< /Length 3541 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(import java.util.concurrent.ScheduledExecutorService;) Tj
+0 -12 Td
+(import java.util.concurrent.TimeUnit;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-public class Simulador {) Tj
+0 -12 Td
+(+public class Simulador implements PainelControleObserver {) Tj
+0 -12 Td
+(private final Configuracao configuracao;) Tj
+0 -12 Td
+(private final Hidrometro hidrometro;) Tj
+0 -12 Td
+(private final FaltaAgua eventoFaltaAgua;) Tj
+0 -12 Td
+(+    private final PainelControle painelControle;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(private final JFrame frame;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public Simulador\(Configuracao configuracao, Hidrometro hidrometro\) {) Tj
+0 -12 Td
+(+    public Simulador\(Configuracao configuracao, Hidrometro hidrometro, PainelControle) Tj
+0 -12 Td
+(painelControle\) {) Tj
+0 -12 Td
+(this.configuracao = configuracao;) Tj
+0 -12 Td
+(this.hidrometro = hidrometro;) Tj
+0 -12 Td
+(+        this.painelControle = painelControle;) Tj
+0 -12 Td
+(this.eventoFaltaAgua = new) Tj
+0 -12 Td
+(FaltaAgua\(this.configuracao.getConfiguracaoDTO\(\).duracaoMinimaEmSegundosDaFaltaDeAgua\(\),) Tj
+0 -12 Td
+(this.configuracao.getConfiguracaoDTO\(\).duracaoMaximaEmSegundosDaFaltaDeAgua\(\)\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(frame = new JFrame\("Simulador de Hidr├┤metro " +) Tj
+0 -12 Td
+(LocalDateTime.now\(\).format\(DateTimeFormatter.ofPattern\("dd/MM/yyyy HH:mm:ss"\)\)\);) Tj
+0 -12 Td
+(@@ -29,6 +33,9 @@ public class Simulador {) Tj
+0 -12 Td
+(frame.pack\(\);) Tj
+0 -12 Td
+(frame.setLocationRelativeTo\(null\);) Tj
+0 -12 Td
+(frame.setVisible\(true\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        this.painelControle.setVisible\(true\);) Tj
+0 -12 Td
+(+        this.painelControle.addObserver\(this\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public void execute\(\) {) Tj
+0 -12 Td
+(@@ -41,12 +48,23 @@ public class Simulador {) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(scheduler.scheduleAtFixedRate\(\(\) -> {) Tj
+0 -12 Td
+(System.out.println\("Atualizando display a cada 1s"\);) Tj
+0 -12 Td
+(-                hidrometro.medir\(this.eventoFaltaAgua.getFaltasDeAgua\(\)\);) Tj
+0 -12 Td
+(+                try {) Tj
+0 -12 Td
+(+                    this.hidrometro.medir\(this.eventoFaltaAgua.getFaltasDeAgua\(\)\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+                   ) Tj
+0 -12 Td
+(this.hidrometro.getDisplay\(\).salvarImagemDoDisplay\(this.configuracao.getConfiguracaoDTO\(\).diretorioSalvarImagens\(\)\);) Tj
+0 -12 Td
+(+                } catch \(Exception e\) {) Tj
+0 -12 Td
+(+                    throw new RuntimeException\(e\);) Tj
+0 -12 Td
+(+                }) Tj
+0 -12 Td
+(+            }, 0, 10, TimeUnit.MILLISECONDS\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+            scheduler.scheduleAtFixedRate\(\(\) -> {) Tj
+0 -12 Td
+(+                this.painelControle.atualizarStatusSimulacao\(this.hidrometro.emFaltaDeAgua\(\),) Tj
+0 -12 Td
+(this.hidrometro.getCanoEntrada\(\).getPressao\(\)\);) Tj
+0 -12 Td
+(}, 0, 1, TimeUnit.SECONDS\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(scheduler.scheduleAtFixedRate\(\(\) -> {) Tj
+0 -12 Td
+(System.out.println\("Mostrando Display!"\);) Tj
+0 -12 Td
+(-                SwingUtilities.invokeLater\(\(\) ->) Tj
+0 -12 Td
+(this.hidrometro.getDisplay\(\).atualizarDados\(\)\);) Tj
+0 -12 Td
+(+                SwingUtilities.invokeLater\(\(\) ->) Tj
+0 -12 Td
+(this.hidrometro.getDisplay\(\).atualizarValores\(this.hidrometro.getValorPassagemAguaTotalAtual\(\)\)\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(frame.setTitle\("Simulador de Hidr├┤metro " +) Tj
+0 -12 Td
+(LocalDateTime.now\(\).format\(DateTimeFormatter.ofPattern\("dd/MM/yyyy HH:mm:ss"\)\)\);) Tj
+ET
+endstream
+endobj
+19 0 obj
+<< /Length 3127 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(}, 0, tempoDisplay, TimeUnit.SECONDS\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(@@ -61,4 +79,11 @@ public class Simulador {) Tj
+0 -12 Td
+(} catch \(IllegalArgumentException ignored\) {}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    @Override) Tj
+0 -12 Td
+(+    public void onVazaoEntradaAlterada\(double novaVazao\) throws Exception {) Tj
+0 -12 Td
+(+        System.out.println\("PAR├éMETRO ALTERADO: nova vaz├úo de entrada: " +  novaVazao\);) Tj
+0 -12 Td
+(+        this.hidrometro.getCanoEntrada\(\).setVazao\(novaVazao\);) Tj
+0 -12 Td
+(+        painelControle.atualizarInfo\("Vaz├úo alterada/limitada em " +) Tj
+0 -12 Td
+(this.hidrometro.getCanoEntrada\(\).getVazao\(\) + " l/s"\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/abstracts/Cano.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/abstracts/Cano.java) Tj
+0 -12 Td
+(index 1dca468..3ef7dbe 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/abstracts/Cano.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/abstracts/Cano.java) Tj
+0 -12 Td
+(@@ -5,12 +5,14 @@ import br.com.hidrometro.utils.TipoFluido;) Tj
+0 -12 Td
+(public abstract class Cano {) Tj
+0 -12 Td
+(private TipoFluido tipoFluido;) Tj
+0 -12 Td
+(private final double diametroMM;) Tj
+0 -12 Td
+(-    private final double vazao;) Tj
+0 -12 Td
+(+    private double vazao;) Tj
+0 -12 Td
+(+    private double pressao;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public Cano\(TipoFluido tipoFluido, double diametroMM, double vazao\) throws Exception {) Tj
+0 -12 Td
+(+    public Cano\(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao\) throws) Tj
+0 -12 Td
+(Exception {) Tj
+0 -12 Td
+(this.tipoFluido = tipoFluido;) Tj
+0 -12 Td
+(this.diametroMM = validaInput\(diametroMM, "Di├ómetro MM"\);) Tj
+0 -12 Td
+(-        this.vazao = validaInput\(vazao, "Vaz├úo"\);) Tj
+0 -12 Td
+(+        this.vazao = validaVazao\(vazao\);) Tj
+0 -12 Td
+(+        this.pressao = validaInput\(pressao, "Press├úo"\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(private double validaInput\(double input, String fieldName\) throws Exception {) Tj
+0 -12 Td
+(@@ -21,8 +23,14 @@ public abstract class Cano {) Tj
+0 -12 Td
+(return input;) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public double getVazaoEmMetros\(\) {) Tj
+0 -12 Td
+(-        return vazao / 1000.0;) Tj
+0 -12 Td
+(+    private double validaVazao\(double vazao\) throws Exception {) Tj
+0 -12 Td
+(+        if \(vazao < 0\) return 0;) Tj
+0 -12 Td
+(+        if \(vazao > 100\) return 100.0;) Tj
+0 -12 Td
+(+        return vazao;) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public double getVazao\(\) {) Tj
+0 -12 Td
+(+        return vazao;) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public double getRaioEmMetros\(\) {) Tj
+0 -12 Td
+(@@ -40,4 +48,16 @@ public abstract class Cano {) Tj
+0 -12 Td
+(public void setTipoFluido\(TipoFluido tipoFluido\) {) Tj
+0 -12 Td
+(this.tipoFluido = tipoFluido;) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public double getPressao\(\) {) Tj
+0 -12 Td
+(+        return this.pressao;) Tj
+ET
+endstream
+endobj
+20 0 obj
+<< /Length 3366 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void setVazao\(double vazao\) throws Exception {) Tj
+0 -12 Td
+(+        this.vazao = validaVazao\(vazao\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void setPressao\(double pressao\) {) Tj
+0 -12 Td
+(+        this.pressao = pressao;) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java) Tj
+0 -12 Td
+(index ab6e47a..0ffbbaf 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java) Tj
+0 -12 Td
+(@@ -4,7 +4,7 @@ import br.com.hidrometro.core.abstracts.Cano;) Tj
+0 -12 Td
+(import br.com.hidrometro.utils.TipoFluido;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public class CanoEntrada extends Cano {) Tj
+0 -12 Td
+(-    public CanoEntrada\(TipoFluido tipoFluido, double diametroMM, double vazao\) throws) Tj
+0 -12 Td
+(Exception {) Tj
+0 -12 Td
+(-        super\(tipoFluido, diametroMM, vazao\);) Tj
+0 -12 Td
+(+    public CanoEntrada\(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao\)) Tj
+0 -12 Td
+(throws Exception {) Tj
+0 -12 Td
+(+        super\(tipoFluido, diametroMM, vazao, pressao\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/components/CanoSaida.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/components/CanoSaida.java) Tj
+0 -12 Td
+(index 2a8d3c8..cdd4911 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/components/CanoSaida.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/components/CanoSaida.java) Tj
+0 -12 Td
+(@@ -4,7 +4,7 @@ import br.com.hidrometro.core.abstracts.Cano;) Tj
+0 -12 Td
+(import br.com.hidrometro.utils.TipoFluido;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public class CanoSaida extends Cano {) Tj
+0 -12 Td
+(-    public CanoSaida\(TipoFluido tipoFluido, double diametroMM, double vazao\) throws Exception) Tj
+0 -12 Td
+({) Tj
+0 -12 Td
+(-        super\(tipoFluido, diametroMM, vazao\);) Tj
+0 -12 Td
+(+    public CanoSaida\(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao\)) Tj
+0 -12 Td
+(throws Exception {) Tj
+0 -12 Td
+(+        super\(tipoFluido, diametroMM, vazao, pressao\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/components/Hidrometro.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/components/Hidrometro.java) Tj
+0 -12 Td
+(index 45a1d41..705b121 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/components/Hidrometro.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/components/Hidrometro.java) Tj
+0 -12 Td
+(@@ -26,7 +26,7 @@ public class Hidrometro {) Tj
+0 -12 Td
+(this.display = display;) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public void medir\(List<FaltaAgua> faltaAguaListAgua\) {) Tj
+0 -12 Td
+(+    public void medir\(List<FaltaAgua> faltaAguaListAgua\) throws Exception {) Tj
+0 -12 Td
+(tempoAtualSegundos++;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(boolean deveEstarEmFalta = false;) Tj
+0 -12 Td
+(@@ -38,32 +38,43 @@ public class Hidrometro {) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-        if  \(deveEstarEmFalta && !emFaltaAgua\) {) Tj
+ET
+endstream
+endobj
+21 0 obj
+<< /Length 3280 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+        if  \(\(deveEstarEmFalta && !emFaltaAgua\) || this.canoEntrada.getPressao\(\) == 0.0\) {) Tj
+0 -12 Td
+(canoEntrada.setTipoFluido\(TipoFluido.AR\);) Tj
+0 -12 Td
+(canoSaida.setTipoFluido\(TipoFluido.AR\);) Tj
+0 -12 Td
+(emFaltaAgua = true;) Tj
+0 -12 Td
+(-            System.out.println\("ÔÜá´©Å FALTA DE ├üGUA!"\);) Tj
+0 -12 Td
+(-            this.display.alertaFaltaDeAgua\(true\);) Tj
+0 -12 Td
+(+            System.out.println\("FALTA DE ├üGUA!"\);) Tj
+0 -12 Td
+(} else if \(!deveEstarEmFalta && emFaltaAgua\) {) Tj
+0 -12 Td
+(canoEntrada.setTipoFluido\(TipoFluido.AGUA\);) Tj
+0 -12 Td
+(canoSaida.setTipoFluido\(TipoFluido.AGUA\);) Tj
+0 -12 Td
+(emFaltaAgua = false;) Tj
+0 -12 Td
+(-            this.display.alertaFaltaDeAgua\(false\);) Tj
+0 -12 Td
+(-            System.out.println\("Ô£à ├üGUA RESTABELECIDA!"\);) Tj
+0 -12 Td
+(+            System.out.println\("├üGUA RESTABELECIDA!"\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-        valorPassagemAguaTotalAtual +=) Tj
+0 -12 Td
+(this.medidor.calcularPassagemAgua\(canoEntrada.getRaioEmMetros\(\),) Tj
+0 -12 Td
+(canoEntrada.getVazaoEmMetros\(\), canoEntrada.getTipoFluido\(\)\);) Tj
+0 -12 Td
+(+        valorPassagemAguaTotalAtual += this.medidor.calcularPassagemAgua\(canoEntrada,) Tj
+0 -12 Td
+(canoSaida\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(if \(valorPassagemAguaTotalAtual >= LIMITE_M3\) {) Tj
+0 -12 Td
+(valorPassagemAguaTotalAtual = valorPassagemAguaTotalAtual - LIMITE_M3;) Tj
+0 -12 Td
+(this.contadorRolado++;) Tj
+0 -12 Td
+(-            System.out.println\("­ƒöä CONTADOR ROLADO! Volume excedeu " + LIMITE_M3 + " m┬│"\);) Tj
+0 -12 Td
+(+            System.out.println\("CONTADOR ROLADO! Volume excedeu " + LIMITE_M3 + " m┬│"\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-        display.atualizarDisplay\(valorPassagemAguaTotalAtual\);) Tj
+0 -12 Td
+(+        System.out.println\(display.getDisplayFormatado\(\)\);) Tj
+0 -12 Td
+(+        display.atualizarValores\(valorPassagemAguaTotalAtual\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public Display getDisplay\(\) {) Tj
+0 -12 Td
+(return display;) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public double getValorPassagemAguaTotalAtual\(\) {) Tj
+0 -12 Td
+(+        return valorPassagemAguaTotalAtual;) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public CanoEntrada getCanoEntrada\(\) {) Tj
+0 -12 Td
+(+        return canoEntrada;) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public boolean emFaltaDeAgua\(\) {) Tj
+0 -12 Td
+(+        return this.emFaltaAgua;) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/components/Medidor.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/components/Medidor.java) Tj
+0 -12 Td
+(index cd93ad3..4eb1ee3 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/components/Medidor.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/components/Medidor.java) Tj
+0 -12 Td
+(@@ -2,17 +2,26 @@ package br.com.hidrometro.core.components;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(import br.com.hidrometro.utils.TipoFluido;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(+import java.util.Random;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(public class Medidor {) Tj
+0 -12 Td
+(private final int FATOR_AR_PORCENTAGEM;) Tj
+ET
+endstream
+endobj
+22 0 obj
+<< /Length 3529 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+    private static double pressaoEntradaAnterior = 0.0;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public Medidor\(int FATOR_AR_PORCENTAGEM\) {) Tj
+0 -12 Td
+(this.FATOR_AR_PORCENTAGEM = FATOR_AR_PORCENTAGEM;) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public double calcularPassagemAgua\(double raioCanoEntradaEmMetros, double) Tj
+0 -12 Td
+(vazaoMetrosPorSegundo, TipoFluido tipoFluido\) {) Tj
+0 -12 Td
+(-        double areaEntradaM2 = Math.PI * Math.pow\(raioCanoEntradaEmMetros, 2\); // m┬▓) Tj
+0 -12 Td
+(-        double vazaoVolumetrica = areaEntradaM2 * \(vazaoMetrosPorSegundo * 100\) * 1000; //) Tj
+0 -12 Td
+(vazao * 100 - Para a simula├º├úo ficar mais r├ípida - l/s) Tj
+0 -12 Td
+(+    public double calcularPassagemAgua\(CanoEntrada canoEntrada, CanoSaida canoSaida\) throws) Tj
+0 -12 Td
+(Exception {) Tj
+0 -12 Td
+(+        if \(pressaoEntradaAnterior == 0.0\) {) Tj
+0 -12 Td
+(+            pressaoEntradaAnterior = canoEntrada.getPressao\(\);) Tj
+0 -12 Td
+(+        }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        double pressaoAleatoria = new Random\(\).nextDouble\(pressaoEntradaAnterior,) Tj
+0 -12 Td
+(canoSaida.getPressao\(\)\);) Tj
+0 -12 Td
+(+        System.out.println\("Pressao bar " + pressaoAleatoria\);) Tj
+0 -12 Td
+(+        double vazaoVolumetrica = \(\(canoEntrada.getVazao\(\) / 100\) * pressaoAleatoria\); // l/s) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-        return tipoFluido == TipoFluido.AGUA ? vazaoVolumetrica : vazaoVolumetrica *) Tj
+0 -12 Td
+(\(FATOR_AR_PORCENTAGEM / 100.0\);) Tj
+0 -12 Td
+(+        canoEntrada.setPressao\(pressaoAleatoria\);) Tj
+0 -12 Td
+(+        return canoEntrada.getTipoFluido\(\) == TipoFluido.AGUA ? vazaoVolumetrica :) Tj
+0 -12 Td
+(vazaoVolumetrica * \(FATOR_AR_PORCENTAGEM / 100.0\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/ui/Display.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/ui/Display.java) Tj
+0 -12 Td
+(index 62e98d7..fb9c7f8 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/core/ui/Display.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/ui/Display.java) Tj
+0 -12 Td
+(@@ -4,13 +4,14 @@ import javax.imageio.ImageIO;) Tj
+0 -12 Td
+(import javax.swing.*;) Tj
+0 -12 Td
+(import java.awt.*;) Tj
+0 -12 Td
+(import java.awt.image.BufferedImage;) Tj
+0 -12 Td
+(+import java.io.File;) Tj
+0 -12 Td
+(import java.io.IOException;) Tj
+0 -12 Td
+(import java.util.Objects;) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public class Display extends JPanel {) Tj
+0 -12 Td
+(private static BufferedImage imagemHidrometro;) Tj
+0 -12 Td
+(private String digitos = "000000";) Tj
+0 -12 Td
+(-    private boolean emFaltaAgua;) Tj
+0 -12 Td
+(+    private static String nomeArquivoAnterior = "";) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(private int digitoMilharM3;) Tj
+0 -12 Td
+(private int digitoCentenaM3;) Tj
+0 -12 Td
+(@@ -22,7 +23,7 @@ public class Display extends JPanel {) Tj
+0 -12 Td
+(private int ponteiroLitros; // 0,001 m┬│) Tj
+0 -12 Td
+(private int ponteiroDecimosLitro; // 0,0001 m┬│) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public void atualizarDisplay\(double volumeTotalM3\) {) Tj
+0 -12 Td
+(+    public void atualizarValores\(double volumeTotalM3\) {) Tj
+0 -12 Td
+(long volumeEmDecimosLitro = \(long\) Math.floor\(volumeTotalM3 * 10\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(ponteiroDecimosLitro = \(int\) \(volumeEmDecimosLitro % 10\);) Tj
+0 -12 Td
+(@@ -48,7 +49,11 @@ public class Display extends JPanel {) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(digitoMilharM3 = \(int\) \(volumeEmDecimosLitro % 10\);) Tj
+0 -12 Td
+() Tj
+ET
+endstream
+endobj
+23 0 obj
+<< /Length 3063 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(-        System.out.println\(this.getDisplayFormatado\(\)\);) Tj
+0 -12 Td
+(+        this.digitos = String.format\("%d%d%d%d%d%d",) Tj
+0 -12 Td
+(+                digitoMilharM3, digitoCentenaM3, digitoDezenaM3,) Tj
+0 -12 Td
+(+                digitoUnidadeM3, digitoCentenaLitros, digitoDezenaLitros\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        repaint\(\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(public String getDisplayFormatado\(\) {) Tj
+0 -12 Td
+(@@ -75,13 +80,6 @@ public class Display extends JPanel {) Tj
+0 -12 Td
+(setPreferredSize\(new Dimension\(862, 660\)\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public void atualizarDados\(\) {) Tj
+0 -12 Td
+(-        this.digitos = digitoMilharM3 + Integer.toString\(digitoCentenaM3\)) Tj
+0 -12 Td
+(-                + digitoDezenaM3 + digitoUnidadeM3) Tj
+0 -12 Td
+(-                + digitoCentenaLitros + digitoDezenaLitros;) Tj
+0 -12 Td
+(-        repaint\(\);) Tj
+0 -12 Td
+(-    }) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(@Override) Tj
+0 -12 Td
+(protected void paintComponent\(Graphics g\) {) Tj
+0 -12 Td
+(super.paintComponent\(g\);) Tj
+0 -12 Td
+(@@ -102,12 +100,6 @@ public class Display extends JPanel {) Tj
+0 -12 Td
+(g.drawString\(String.valueOf\(digitos.charAt\(i\)\), xBase + i * espaco, yDigitos\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-        if \(this.emFaltaAgua\) {) Tj
+0 -12 Td
+(-            g.setColor\(Color.RED\);) Tj
+0 -12 Td
+(-            g.setFont\(new Font\("Arial", Font.BOLD, 16\)\);) Tj
+0 -12 Td
+(-            g.drawString\("Faltando ├ígua.", 10, 20\);) Tj
+0 -12 Td
+(-        }) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(Graphics2D g2d = \(Graphics2D\) g.create\(\);) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(// Ponteiro ├ígua Decimos de Litro \(do Meio\)) Tj
+0 -12 Td
+(@@ -117,10 +109,6 @@ public class Display extends JPanel {) Tj
+0 -12 Td
+(posicaoPonteiros\(g2d, 555, 415, ponteiroLitros\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(-    public void alertaFaltaDeAgua\(boolean emFaltaAgua\) {) Tj
+0 -12 Td
+(-        this.emFaltaAgua = emFaltaAgua;) Tj
+0 -12 Td
+(-    }) Tj
+0 -12 Td
+(-) Tj
+0 -12 Td
+(public void posicaoPonteiros\(Graphics2D g2d, int centerX, int centerY, int digito\) {) Tj
+0 -12 Td
+(double angulo = Math.toRadians\(digito * 36 - 90\);) Tj
+0 -12 Td
+(int TAMANHO_PONTEIRO = 30;) Tj
+0 -12 Td
+(@@ -131,4 +119,37 @@ public class Display extends JPanel {) Tj
+0 -12 Td
+(g2d.setStroke\(new BasicStroke\(5\)\);) Tj
+0 -12 Td
+(g2d.drawLine\(centerX, centerY, pontX, pontY\);) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void salvarImagemDoDisplay\(String diretorio\) {) Tj
+0 -12 Td
+(+        if \(getWidth\(\) <= 0 || getHeight\(\) <= 0\) return;) Tj
+0 -12 Td
+(+        if \(this.digitos.equals\("000000"\)\) return;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        BufferedImage imagemHidrometro = new BufferedImage\(getWidth\(\), getHeight\(\),) Tj
+0 -12 Td
+(BufferedImage.TYPE_INT_RGB\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        Graphics2D g2d = imagemHidrometro.createGraphics\(\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        this.paint\(g2d\);) Tj
+0 -12 Td
+(+) Tj
+ET
+endstream
+endobj
+24 0 obj
+<< /Length 3098 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+        g2d.dispose\(\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        try {) Tj
+0 -12 Td
+(+            File diretorioDestino = new File\(diretorio\);) Tj
+0 -12 Td
+(+            if \(!diretorioDestino.exists\(\)\) {) Tj
+0 -12 Td
+(+                diretorioDestino.mkdirs\(\);) Tj
+0 -12 Td
+(+            }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+            String nomeArquivo = String.format\("%d%d.jpeg", digitoCentenaLitros,) Tj
+0 -12 Td
+(digitoDezenaLitros\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+            if \(!nomeArquivo.equals\(nomeArquivoAnterior\)\) {) Tj
+0 -12 Td
+(+                File arquivoDeSaida = new File\(diretorio, nomeArquivo\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+                ImageIO.write\(imagemHidrometro, "jpeg", arquivoDeSaida\);) Tj
+0 -12 Td
+(+                System.out.println\("Imagem do display salva em: " +) Tj
+0 -12 Td
+(arquivoDeSaida.getAbsolutePath\(\)\);) Tj
+0 -12 Td
+(+                nomeArquivoAnterior = nomeArquivo;) Tj
+0 -12 Td
+(+            }) Tj
+0 -12 Td
+(+        } catch \(IOException e\) {) Tj
+0 -12 Td
+(+            System.err.println\("Erro ao salvar a imagem do display: " + e.getMessage\(\)\);) Tj
+0 -12 Td
+(+            e.printStackTrace\(\);) Tj
+0 -12 Td
+(+        }) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/ui/PainelControle.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/ui/PainelControle.java) Tj
+0 -12 Td
+(new file mode 100644) Tj
+0 -12 Td
+(index 0000000..589cf1f) Tj
+0 -12 Td
+(--- /dev/null) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/ui/PainelControle.java) Tj
+0 -12 Td
+(@@ -0,0 +1,118 @@) Tj
+0 -12 Td
+(+package br.com.hidrometro.core.ui;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+import javax.swing.*;) Tj
+0 -12 Td
+(+import java.awt.*;) Tj
+0 -12 Td
+(+import java.awt.event.ActionEvent;) Tj
+0 -12 Td
+(+import java.awt.event.ActionListener;) Tj
+0 -12 Td
+(+import java.util.ArrayList;) Tj
+0 -12 Td
+(+import java.util.List;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+public class PainelControle extends JFrame {) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    private final List<PainelControleObserver> observers = new ArrayList<>\(\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    private final JTextField inputVazao;) Tj
+0 -12 Td
+(+    private final JLabel labelInfo;) Tj
+0 -12 Td
+(+    private final JButton botaoAtualizar;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    private JLabel labelStatusAgua;) Tj
+0 -12 Td
+(+    private JLabel labelPressaoEntrada;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public PainelControle\(double vazaoEntrada\) {) Tj
+0 -12 Td
+(+        setTitle\("Painel de Controle"\);) Tj
+0 -12 Td
+(+        setSize\(400, 200\);) Tj
+0 -12 Td
+(+        setDefaultCloseOperation\(JFrame.EXIT_ON_CLOSE\);) Tj
+0 -12 Td
+(+        setLocation\(1710, 170\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        JPanel panel = new JPanel\(new GridBagLayout\(\)\);) Tj
+0 -12 Td
+(+        GridBagConstraints gbc = new GridBagConstraints\(\);) Tj
+0 -12 Td
+(+        panel.setBorder\(BorderFactory.createEmptyBorder\(10, 10, 10, 10\)\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.insets = new Insets\(5, 5, 5, 5\);) Tj
+ET
+endstream
+endobj
+25 0 obj
+<< /Length 2956 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+        gbc.fill = GridBagConstraints.HORIZONTAL;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.gridx = 0;) Tj
+0 -12 Td
+(+        gbc.gridy = 0;) Tj
+0 -12 Td
+(+        gbc.weightx = 0.2; // R├│tulo ocupa menos espa├ºo) Tj
+0 -12 Td
+(+        panel.add\(new JLabel\("Vaz├úo Entrada \(L/s\):"\), gbc\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.gridx = 1;) Tj
+0 -12 Td
+(+        gbc.gridy = 0;) Tj
+0 -12 Td
+(+        gbc.weightx = 0.8;) Tj
+0 -12 Td
+(+        inputVazao = new JTextField\(Double.toString\(vazaoEntrada\), 10\);) Tj
+0 -12 Td
+(+        panel.add\(inputVazao, gbc\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.gridx = 0;) Tj
+0 -12 Td
+(+        gbc.gridy = 1;) Tj
+0 -12 Td
+(+        gbc.gridwidth = 2;) Tj
+0 -12 Td
+(+        gbc.fill = GridBagConstraints.NONE;) Tj
+0 -12 Td
+(+        gbc.anchor = GridBagConstraints.CENTER;) Tj
+0 -12 Td
+(+        botaoAtualizar = new JButton\("Atualizar Vaz├úo"\);) Tj
+0 -12 Td
+(+        panel.add\(botaoAtualizar, gbc\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.gridx = 0;) Tj
+0 -12 Td
+(+        gbc.gridy = 3;) Tj
+0 -12 Td
+(+        gbc.gridwidth = 2;) Tj
+0 -12 Td
+(+        labelInfo = new JLabel\("Clique em 'Atualizar' para aplicar.", SwingConstants.CENTER\);) Tj
+0 -12 Td
+(+        panel.add\(labelInfo, gbc\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.gridy = 4;) Tj
+0 -12 Td
+(+        gbc.anchor = GridBagConstraints.LINE_START;) Tj
+0 -12 Td
+(+        gbc.insets = new Insets\(15, 5, 5, 5\);) Tj
+0 -12 Td
+(+        labelStatusAgua = new JLabel\("Status ├ügua: Calculando..."\);) Tj
+0 -12 Td
+(+        panel.add\(labelStatusAgua, gbc\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        gbc.gridy = 5;) Tj
+0 -12 Td
+(+        gbc.insets = new Insets\(5, 5, 5, 5\);) Tj
+0 -12 Td
+(+        labelPressaoEntrada = new JLabel\("Press├úo Entrada: Calculando..."\);) Tj
+0 -12 Td
+(+        panel.add\(labelPressaoEntrada, gbc\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        add\(panel\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+        addListeners\(\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    private void addListeners\(\) {) Tj
+0 -12 Td
+(+        botaoAtualizar.addActionListener\(new ActionListener\(\) {) Tj
+0 -12 Td
+(+            @Override) Tj
+0 -12 Td
+(+            public void actionPerformed\(ActionEvent e\) {) Tj
+0 -12 Td
+(+                notificarVazao\(\);) Tj
+0 -12 Td
+(+                labelInfo.setText\("Valores atualizados com sucesso!"\);) Tj
+0 -12 Td
+(+            }) Tj
+0 -12 Td
+(+        }\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void addObserver\(PainelControleObserver observer\) {) Tj
+0 -12 Td
+(+        observers.add\(observer\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void removeObserver\(PainelControleObserver observer\) {) Tj
+0 -12 Td
+(+        observers.remove\(observer\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    private void notificarVazao\(\) {) Tj
+0 -12 Td
+(+        try {) Tj
+ET
+endstream
+endobj
+26 0 obj
+<< /Length 3453 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+(+            double novaVazao = Double.parseDouble\(inputVazao.getText\(\).replace\(',', '.'\)\);) Tj
+0 -12 Td
+(+            for \(PainelControleObserver observer : observers\) {) Tj
+0 -12 Td
+(+                observer.onVazaoEntradaAlterada\(novaVazao\);) Tj
+0 -12 Td
+(+            }) Tj
+0 -12 Td
+(+        } catch \(NumberFormatException ex\) {) Tj
+0 -12 Td
+(+            labelInfo.setText\("Erro: Valor de vaz├úo inv├ílido."\);) Tj
+0 -12 Td
+(+        } catch \(Exception e\) {) Tj
+0 -12 Td
+(+            throw new RuntimeException\(e\);) Tj
+0 -12 Td
+(+        }) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void atualizarInfo\(String texto\) {) Tj
+0 -12 Td
+(+        SwingUtilities.invokeLater\(\(\) -> labelInfo.setText\(texto\)\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+    public void atualizarStatusSimulacao\(boolean emFaltaAgua, double pressaoAtual\) {) Tj
+0 -12 Td
+(+        SwingUtilities.invokeLater\(\(\) -> {) Tj
+0 -12 Td
+(+            labelStatusAgua.setText\("Status ├ügua: " + \(emFaltaAgua ? "FALTA DE ├üGUA" :) Tj
+0 -12 Td
+("Normal"\)\);) Tj
+0 -12 Td
+(+            labelStatusAgua.setForeground\(emFaltaAgua ? Color.RED : Color.BLACK\);) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+            labelPressaoEntrada.setText\(String.format\("Press├úo Atual: %.2f bar",) Tj
+0 -12 Td
+(pressaoAtual\)\);) Tj
+0 -12 Td
+(+        }\);) Tj
+0 -12 Td
+(+    }) Tj
+0 -12 Td
+(+}) Tj
+0 -12 Td
+(\\ No newline at end of file) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/core/ui/PainelControleObserver.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/core/ui/PainelControleObserver.java) Tj
+0 -12 Td
+(new file mode 100644) Tj
+0 -12 Td
+(index 0000000..8efeee7) Tj
+0 -12 Td
+(--- /dev/null) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/core/ui/PainelControleObserver.java) Tj
+0 -12 Td
+(@@ -0,0 +1,5 @@) Tj
+0 -12 Td
+(+package br.com.hidrometro.core.ui;) Tj
+0 -12 Td
+(+) Tj
+0 -12 Td
+(+public interface PainelControleObserver {) Tj
+0 -12 Td
+(+    void onVazaoEntradaAlterada\(double novaVazao\) throws Exception;) Tj
+0 -12 Td
+(+}) Tj
+0 -12 Td
+(diff --git a/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java) Tj
+0 -12 Td
+(b/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java) Tj
+0 -12 Td
+(index c145b78..aef80a1 100644) Tj
+0 -12 Td
+(--- a/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java) Tj
+0 -12 Td
+(+++ b/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java) Tj
+0 -12 Td
+(@@ -4,11 +4,14 @@ public record ConfiguracaoDTO \() Tj
+0 -12 Td
+(double diametroCanoEntradaEmMilimetros,) Tj
+0 -12 Td
+(double diametroCanoSaidaEmMilimetros,) Tj
+0 -12 Td
+(int fatorPorcentagemArAConsiderar,) Tj
+0 -12 Td
+(-        double vazaoEmMilimetrosPorSegundoEntrada,) Tj
+0 -12 Td
+(-        double vazaoEmMilimetrosPorSegundoSaida,) Tj
+0 -12 Td
+(+        double vazaoEmLitrosPorSegundoEntrada,) Tj
+0 -12 Td
+(+        double vazaoEmLitrosPorSegundoSaida,) Tj
+0 -12 Td
+(+        double pressaoMinima,) Tj
+0 -12 Td
+(+        double pressaoMaxima,) Tj
+0 -12 Td
+(int quantasVezesDeveFaltarAguaPorDia,) Tj
+0 -12 Td
+(int duracaoMinimaEmSegundosDaFaltaDeAgua,) Tj
+0 -12 Td
+(int duracaoMaximaEmSegundosDaFaltaDeAgua,) Tj
+0 -12 Td
+(int tempoSimulacaoEmSegundos,) Tj
+0 -12 Td
+(-        int atualizarDisplayHidrometroEmSegundos) Tj
+0 -12 Td
+(+        int atualizarDisplayHidrometroEmSegundos,) Tj
+0 -12 Td
+(+        String diretorioSalvarImagens) Tj
+0 -12 Td
+(\) { }) Tj
+0 -12 Td
+() Tj
+ET
+endstream
+endobj
+27 0 obj
+<< /Length 31 >>
+stream
+BT
+/F1 10 Tf
+40 802 Td
+() Tj
+ET
+endstream
+endobj
+100 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 5 0 R >>
+endobj
+101 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 6 0 R >>
+endobj
+102 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 7 0 R >>
+endobj
+103 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 8 0 R >>
+endobj
+104 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 9 0 R >>
+endobj
+105 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 10 0 R >>
+endobj
+106 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 11 0 R >>
+endobj
+107 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 12 0 R >>
+endobj
+108 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 13 0 R >>
+endobj
+109 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 14 0 R >>
+endobj
+110 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 15 0 R >>
+endobj
+111 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 16 0 R >>
+endobj
+112 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 17 0 R >>
+endobj
+113 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 18 0 R >>
+endobj
+114 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 19 0 R >>
+endobj
+115 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 20 0 R >>
+endobj
+116 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 21 0 R >>
+endobj
+117 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 22 0 R >>
+endobj
+118 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 23 0 R >>
+endobj
+119 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 24 0 R >>
+endobj
+120 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 25 0 R >>
+endobj
+121 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 26 0 R >>
+endobj
+122 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595 842] /Contents 27 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [100 0 R 101 0 R 102 0 R 103 0 R 104 0 R 105 0 R 106 0 R 107 0 R 108 0 R 109 0 R 110 0 R 111 0 R 112 0 R 113 0 R 114 0 R 115 0 R 116 0 R 117 0 R 118 0 R 119 0 R 120 0 R 121 0 R 122 0 R] /Count 23 >>
+endobj
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+xref
+0 50
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000003917 00000 n 
+0000007934 00000 n 
+0000013423 00000 n 
+0000015692 00000 n 
+0000018287 00000 n 
+0000021030 00000 n 
+0000023877 00000 n 
+0000026778 00000 n 
+0000029779 00000 n 
+0000033146 00000 n 
+0000037622 00000 n 
+0000041265 00000 n 
+0000045198 00000 n 
+0000048792 00000 n 
+0000051972 00000 n 
+0000055391 00000 n 
+0000058724 00000 n 
+0000062306 00000 n 
+0000065422 00000 n 
+0000068573 00000 n 
+0000071582 00000 n 
+0000075088 00000 n 
+0000075170 00000 n 
+0000075298 00000 n 
+0000075426 00000 n 
+0000075554 00000 n 
+0000075682 00000 n 
+0000075810 00000 n 
+0000075939 00000 n 
+0000076068 00000 n 
+0000076197 00000 n 
+0000076326 00000 n 
+0000076455 00000 n 
+0000076584 00000 n 
+0000076713 00000 n 
+0000076842 00000 n 
+0000076971 00000 n 
+0000077100 00000 n 
+0000077229 00000 n 
+0000077358 00000 n 
+0000077487 00000 n 
+0000077616 00000 n 
+0000077745 00000 n 
+0000077874 00000 n 
+0000078003 00000 n 
+0000078132 00000 n 
+0000078368 00000 n 
+trailer
+<<
+/Size 50
+/Root 1 0 R
+>>
+startxref
+78417
+%%EOF

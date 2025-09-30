@@ -1,17 +1,24 @@
 package br.com.hidrometro.core.ui;
 
-import javax.imageio.ImageIO;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.Objects;
 
+import javax.imageio.ImageIO;
+import javax.swing.JPanel;
+
 public class Display extends JPanel {
     private static BufferedImage imagemHidrometro;
     private String digitos = "000000";
-    private static String nomeArquivoAnterior = "";
+    private String nomeArquivoAnterior = "";
+    private final int id;
 
     private int digitoMilharM3;
     private int digitoCentenaM3;
@@ -69,7 +76,8 @@ public class Display extends JPanel {
                 ponteiroDecimosLitro);
     }
 
-    public Display() {
+    public Display(int id) {
+        this.id = id;
         try {
             String IMAGEM_HIDROMETRO = "/images/hidrometro.png";
             imagemHidrometro = ImageIO.read(Objects.requireNonNull(getClass().getResource(IMAGEM_HIDROMETRO)));
@@ -138,7 +146,7 @@ public class Display extends JPanel {
                 diretorioDestino.mkdirs();
             }
 
-            String nomeArquivo = String.format("%d%d.jpeg", digitoCentenaLitros, digitoDezenaLitros);
+            String nomeArquivo = String.format("%d_%d%d.jpeg", id, digitoCentenaLitros, digitoDezenaLitros);
 
             if (!nomeArquivo.equals(nomeArquivoAnterior)) {
                 File arquivoDeSaida = new File(diretorio, nomeArquivo);

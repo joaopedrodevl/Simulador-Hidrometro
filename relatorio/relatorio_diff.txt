@@ -1,0 +1,1295 @@
+Resumo das alterações (colaborador):
+
+1) Suporte multitread para até 5 hidrômetros: implementei um `GerenciadorHidrometros` que inicializa várias instâncias de `Simulador` e as executa em um pool fixo de threads (até 5 simultâneos).
+
+2) Isolamento por hidrômetro: cada `Simulador` possui seu próprio `Display`, `PainelControle`, `CanoEntrada`, `CanoSaida` e `Medidor`, com diretórios de imagens independentes (por exemplo `./Medições_/hidrometro1`, `./Medições_/hidrometro2`, etc.).
+
+3) Simulador executável em thread: a classe `Simulador` agora implementa `Runnable` e usa um `ScheduledExecutorService` interno para agendar leituras, atualizações de UI e término da simulação, permitindo execução paralela sem conflito.
+
+4) Correções de compatibilidade: alinhei assinaturas e construtores (por exemplo, criação dos componentes `CanoEntrada`, `CanoSaida`, `Medidor` diretamente no `Simulador`) e adicionei um construtor auxiliar em `Configuracao` para aceitar `ConfiguracaoDTO` em memória.
+
+5) UI e persistência: `Display` e `PainelControle` agora aceitam um identificador `id`, salvam imagens com nomes e pastas separadas por hidrômetro, e as janelas são posicionadas em cascata para facilitar visualização quando múltiplas instâncias estão ativas.
+
+6) Correção de encoding: restaurei a acentuação no relatório e gerei um PDF com suporte a UTF-8 usando uma fonte TrueType embutida (quando disponível). O código procura por fontes comuns no sistema (Arial, DejaVuSans) e as utiliza para garantir caracteres acentuados.
+
+7) Pequenas melhorias pontuais: tratamento seguro de start/stop dos simuladores, proteção contra múltiplos starts (AtomicBoolean), e encerramento ordenado do Scheduler/ExecutorService.
+
+--- Diff entre origin/main e dev_pablo.vieira ---
+
+(arquivo: relatorio/diff_origin_main_vs_dev_pablo.vieira.txt)
+
+diff --git a/.gitignore b/.gitignore
+index b63da45..704b5c4 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -39,4 +39,6 @@ bin/
+ .vscode/
+ 
+ ### Mac OS ###
+-.DS_Store
+\ No newline at end of file
++.DS_Store
++
++/Medi├º├Áes_*
+\ No newline at end of file
+diff --git a/README.md b/README.md
+index 657abd9..f8d8f72 100644
+--- a/README.md
++++ b/README.md
+@@ -1,39 +1,48 @@
+-# ­ƒÜ░ Sistema Hidr├┤metro v1
++# ­ƒÜ░ Sistema Hidr├┤metro v2
+ 
+ Esse ├® o primeiro projeto da disciplina de Padr├Áes de Projeto do curso de Engenharia de Computa├º├úo do IFPB campus Campina Grande.
+ 
+-Sistema de simula├º├úo de hidr├┤metro desenvolvido em Java que simula a medi├º├úo de consumo de ├ígua considerando diferentes tipos de fluidos (├ígua ou ar), vaz├Áes e eventos como falta d'├ígua.
++Sistema de simula├º├úo de hidr├┤metro desenvolvido em Java que simula a medi├º├úo de consumo de ├ígua, considerando diferentes fluidos, vaz├Áes, eventos de falta d'├ígua e intera├º├úo do usu├írio em tempo real.
+ 
+-![alt text](image.png)
++Para essa segunda vers├úo, o simulador recebeu um painel de configura├º├úo interativo, permitindo ao usu├írio alterar a vaz├úo de entrada durante a simula├º├úo. O painel tamb├®m exibe o status da ├ígua (Normal/Falta) e a press├úo atual, proporcionando uma experi├¬ncia mais din├ómica e informativa.
++
++Tamb├®m foi implementada a gera├º├úo de imagens do display do hidr├┤metro a cada atualiza├º├úo dos d├®cimos e cent├®simos de litro, salvando essas imagens em um diret├│rio especificado na configura├º├úo.
++
++![painel](painel.png)
++![display](image.png)
+ 
+ ## ­ƒôï ├ìndice
+ 
+-- [Sobre o Projeto](#sobre-o-projeto)
+-- [Funcionalidades](#funcionalidades)
+-- [Estrutura do Projeto](#estrutura-do-projeto)
+-- [Tecnologias](#tecnologias)
+-- [Como Executar](#como-executar)
+-- [Configura├º├úo](#configura├º├úo)
+-- [Diagrama UML](#diagrama-uml)
+-- [Arquitetura do Sistema](#arquitetura-do-sistema)
++- [Sobre o Projeto](#-sobre-o-projeto)
++- [Funcionalidades](#-funcionalidades)
++- [Estrutura do Projeto](#-estrutura-do-projeto)
++- [Tecnologias](#´©Å-tecnologias)
++- [Como Executar](#-como-executar)
++- [Configura├º├úo](#´©Å-configura├º├úo)
++- [Diagrama UML](#-diagrama-uml)
++- [Arquitetura do Sistema](#-arquitetura-do-sistema)
+ 
+ ## ­ƒÄ» Sobre o Projeto
+ 
+-O Sistema Hidr├┤metro ├® uma aplica├º├úo que simula o funcionamento de um hidr├┤metro real, considerando:
+-- Medi├º├úo de consumo atrav├®s de canos de entrada e sa├¡da
+-- Diferentes tipos de fluidos (├ígua e ar)
+-- Eventos de falta d'├ígua
+-- Interface de display para visualiza├º├úo
+-- Configura├º├Áes personaliz├íveis via JSON
++O Sistema Hidr├┤metro ├® uma aplica├º├úo que simula o funcionamento de um hidr├┤metro real, incluindo:
++- Medi├º├úo de consumo atrav├®s de canos de entrada e sa├¡da.
++- Diferencia├º├úo de fluidos (├ígua e ar) e seu impacto na medi├º├úo.
++- Simula├º├úo de eventos programados de falta d'├ígua.
++- Gera├º├úo de imagens (`.jpeg`) do estado do hidr├┤metro a cada atualiza├º├úo no valor do cent├®simos + d├®cimos de litros.
++- Um display visual do medidor e um painel de controle interativo para alterar par├metros da simula├º├úo em tempo real.
+ 
+ ## ÔÜí Funcionalidades
+ 
+-- Ô£à Simula├º├úo de medi├º├úo de consumo de ├ígua
+-- Ô£à Suporte a diferentes tipos de fluidos (├ígua/ar)
+-- Ô£à Simula├º├úo de eventos de falta d'├ígua
+-- Ô£à Display em tempo real do consumo
+-- Ô£à Configura├º├úo flex├¡vel via arquivo JSON
+-- Ô£à C├ílculo de volume considerando porcentagem de ar
++- Ô£à **Simula├º├úo de Medi├º├úo:** C├ílculo de consumo baseado em vaz├úo e press├úo.
++- Ô£à **Diferencia├º├úo de Fluidos:** Suporte para `├üGUA` e `AR`, com fator de contagem para o ar.
++- Ô£à **Eventos de Falta D'├ígua:** Simula interrup├º├Áes no fornecimento de ├ígua.
++- Ô£à **Display Visual:** Interface gr├ífica (`Swing`) que exibe o estado do hidr├┤metro em tempo real.
++- Ô£à **Painel de Controle Interativo:** Permite ao usu├írio alterar a vaz├úo de entrada durante a simula├º├úo.
++- Ô£à **Status em Tempo Real:** O painel de controle exibe o status da ├ígua (Normal/Falta) e a press├úo atual.
++- Ô£à **Gera├º├úo de Imagens:** Salva uma imagem do display a cada segundo da simula├º├úo.
++- Ô£à **Configura├º├úo Flex├¡vel:** Par├metros da simula├º├úo s├úo carregados de um arquivo `config.json`.
++- Ô£à **Contador com Rolagem:** Suporte a contador que rola ap├│s atingir 999999.99 m┬│.
++- Ô£à **Simula├º├úo Temporizada:** Controle de dura├º├úo da simula├º├úo com encerramento autom├ítico.
+ 
+ ## ­ƒôü Estrutura do Projeto
+ 
+@@ -46,28 +55,27 @@ hidrometro_v1/
+ Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ config/
+ Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Configuracao.java        # Gerenciamento de configura├º├Áes
+ Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ core/
+-Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Simulador.java           # Controle da simula├º├úo
++Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Simulador.java           # Orquestrador da simula├º├úo (Observer)
+ Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ abstracts/
+-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Cano.java            # Classe abstrata base para canos
++Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Cano.java            # Classe base para canos
+ Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ components/
+-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoEntrada.java     # Implementa├º├úo do cano de entrada
+-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoSaida.java       # Implementa├º├úo do cano de sa├¡da
+-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Hidrometro.java      # Componente principal do hidr├┤metro
++Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ Hidrometro.java      # Componente principal
++Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoEntrada.java     # Cano de entrada do sistema
++Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ CanoSaida.java       # Cano de sa├¡da do sistema
+ Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ Medidor.java         # L├│gica de medi├º├úo
+ Ôöé   Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ events/
+-Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ FaltaAgua.java       # Simula├º├úo de eventos de falta d'├ígua
++Ôöé   Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ FaltaAgua.java       # L├│gica de eventos de falta d'├ígua
+ Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ ui/
+-Ôöé   Ôöé   Ôöé   Ôöé       ÔööÔöÇÔöÇ Display.java         # Interface de usu├írio
++Ôöé   Ôöé   Ôöé   Ôöé       Ôö£ÔöÇÔöÇ Display.java         # UI do hidr├┤metro
++Ôöé   Ôöé   Ôöé   Ôöé       Ôö£ÔöÇÔöÇ PainelControle.java  # UI de controle (Subject)
++Ôöé   Ôöé   Ôöé   Ôöé       ÔööÔöÇÔöÇ PainelControleObserver.java # Interface do Observer
+ Ôöé   Ôöé   Ôöé   Ôö£ÔöÇÔöÇ dto/
+ Ôöé   Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ ConfiguracaoDTO.java     # Objeto de transfer├¬ncia de dados
+ Ôöé   Ôöé   Ôöé   ÔööÔöÇÔöÇ utils/
+ Ôöé   Ôöé   Ôöé       ÔööÔöÇÔöÇ TipoFluido.java          # Enum para tipos de fluidos
+ Ôöé   Ôöé   ÔööÔöÇÔöÇ resources/
+-Ôöé   Ôöé       ÔööÔöÇÔöÇ images/
+-Ôöé   Ôöé           ÔööÔöÇÔöÇ hidrometro.png           # Recursos visuais
++Ôöé   Ôöé       ÔööÔöÇÔöÇ images/hidrometro.png
+ Ôöé   ÔööÔöÇÔöÇ test/
+-Ôöé       Ôö£ÔöÇÔöÇ java/                            # Testes unit├írios
+-Ôöé       ÔööÔöÇÔöÇ resources/                       # Recursos para testes
+ Ôö£ÔöÇÔöÇ config.json                              # Arquivo de configura├º├úo
+ ÔööÔöÇÔöÇ README.md                                # Documenta├º├úo do projeto
+ ```
+@@ -75,192 +83,153 @@ hidrometro_v1/
+ ## ­ƒøá´©Å Tecnologias
+ 
+ - **Java 21+**
+-- **Jackson** para processamento JSON
+-- **Mermaid** para diagrama├º├úo UML
++- **Swing** para a interface gr├ífica
++- **Jackson** para processamento de JSON
++- **Gradle** para gerenciamento de depend├¬ncias e build
+ 
+ ## ­ƒÜÇ Como Executar
+ 
+ ### **Pr├®-requisitos:**
+-- **Java 21+** instalado
+-- **Git** (para clonar o reposit├│rio)
++- **Java 21+** instalado e configurado no `PATH`.
++- **Git** (para clonar o reposit├│rio).
+ 
+ ### **Passos para execu├º├úo:**
+ 
+-1. **Clone o reposit├│rio**
+-   ```bash
+-   git clone https://github.com/joaopedrodevl/Simulador-Hidrometro
+-   cd hidrometro_v1
+-   ```
+-
+-2. **Execute com Gradle Wrapper**
+-   
+-   **No Windows:**
+-   ```cmd
+-   # Compilar o projeto
+-   gradlew.bat build
+-   
+-   # Executar a aplica├º├úo
+-   gradlew.bat run
+-   ```
+-   
+-   **No Linux/macOS:**
+-   ```bash
+-   # Compilar o projeto
+-   ./gradlew build
+-   
+-   # Executar a aplica├º├úo
+-   ./gradlew run
+-   ```
+-
+-### **Comandos alternativos:**
+-
+-```bash
+-# Limpar builds anteriores
+-./gradlew clean
+-
+-# Compilar sem executar testes
+-./gradlew build -x test
+-
+-# Executar apenas os testes
+-./gradlew test
+-
+-# Gerar documenta├º├úo
+-./gradlew javadoc
+-```
+-
+-### **Resolu├º├úo de Problemas:**
+-
+-#### ÔØî **Erro de permiss├úo no Linux/macOS:**
+-```bash
+-chmod +x gradlew
+-./gradlew run
+-```
+-
+-#### ÔØî **Java n├úo encontrado:**
+-```bash
+-# Verificar vers├úo do Java
+-java -version
+-
+-# Definir JAVA_HOME se necess├írio
+-export JAVA_HOME=/path/to/java21
+-```
+-
+-#### ÔØî **Depend├¬ncias n├úo baixadas:**
+-```bash
+-# For├ºar download das depend├¬ncias
+-./gradlew build --refresh-dependencies
+-```
++1.  **Clone o reposit├│rio**
++    ```bash
++    git clone https://github.com/joaopedrodevl/Simulador-Hidrometro
++    cd Simulador-Hidrometro
++    ```
++
++2.  **Execute com Gradle Wrapper**
++
++    **No Windows:**
++    ```cmd
++    # Compila o projeto e baixa as depend├¬ncias
++    gradlew.bat build
++    
++    # Executa a aplica├º├úo
++    gradlew.bat run
++    ```
++
++    **No Linux/macOS:**
++    ```bash
++    # Garante permiss├úo de execu├º├úo para o wrapper
++    chmod +x gradlew
++
++    # Compila o projeto e baixa as depend├¬ncias
++    ./gradlew build
++    
++    # Executa a aplica├º├úo
++    ./gradlew run
++    ```
++    Ao executar, duas janelas ser├úo abertas: o **Display do Hidr├┤metro** e o **Painel de Controle**.
+ 
+ ## ÔÜÖ´©Å Configura├º├úo
+ 
+-O sistema utiliza o arquivo `config.json` para configura├º├úo dos par├metros:
++O sistema utiliza o arquivo `config.json` para definir os par├metros iniciais da simula├º├úo:
+ 
+ ```json
+ {
+   "diametroCanoEntradaEmMilimetros": 20.0,
+   "diametroCanoSaidaEmMilimetros": 20.0,
+   "fatorPorcentagemArAConsiderar": 10,
+-  "vazaoEmMilimetrosPorSegundoEntrada": 100.0,
+-  "vazaoEmMilimetrosPorSegundoSaida": 100.0,
+-  "quantasVezesDeveFaltarAguaPorDia": 0,
+-  "duracaoMinimaEmSegundosDaFaltaDeAgua": 0,
+-  "duracaoMaximaEmSegundosDaFaltaDeAgua": 0,
++  "vazaoEmLitrosPorSegundoEntrada": 2.0,
++  "vazaoEmLitrosPorSegundoSaida": 2.0,
++  "pressaoMinima": 1.0,
++  "pressaoMaxima": 5.0,
++  "quantasVezesDeveFaltarAguaPorDia": 1,
++  "duracaoMinimaEmSegundosDaFaltaDeAgua": 2,
++  "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,
+   "tempoSimulacaoEmSegundos": 30,
+-  "atualizarDisplayHidrometroEmSegundos": 1
++  "atualizarDisplayHidrometroEmSegundos": 1,
++  "diretorioSalvarImagens": "./Medi├º├Áes_"
+ }
+ ```
+ 
++
+ ## ­ƒôè Diagrama UML
+ 
+-### Diagrama de Classes
++Desenvolvido com [Mermaid Live Editor](https://mermaid.live/)
+ 
+ ```mermaid
+ classDiagram
++    %% Defini├º├úo das classes principais
++    
+     class Main {
+-        +main(String[] args)
+-        -getSimulador(Configuracao): Simulador
++        +main(args: String[]): void
++        -getSimulador(configuracao: Configuracao): Simulador
+     }
+-
+-    class Configuracao {
+-        -objectMapper: ObjectMapper
+-        -configuracaoDTO: ConfiguracaoDTO
+-        +Configuracao(ObjectMapper)
+-        -carregaArquivo(): void
+-        +getConfiguracaoDTO(): ConfiguracaoDTO
+-    }
+-
+-    class ObjectMapper {
+-        <<external>>
+-        +readValue(File, Class): Object
++    
++    class TipoFluido {
++        <<enumeration>>
++        AR
++        AGUA
+     }
+-
++    
+     class ConfiguracaoDTO {
+         <<record>>
+         +diametroCanoEntradaEmMilimetros: double
+         +diametroCanoSaidaEmMilimetros: double
+         +fatorPorcentagemArAConsiderar: int
+-        +vazaoEmMilimetrosPorSegundoEntrada: double
+-        +vazaoEmMilimetrosPorSegundoSaida: double
++        +vazaoEmLitrosPorSegundoEntrada: double
++        +vazaoEmLitrosPorSegundoSaida: double
++        +pressaoMinima: double
++        +pressaoMaxima: double
+         +quantasVezesDeveFaltarAguaPorDia: int
+         +duracaoMinimaEmSegundosDaFaltaDeAgua: int
+         +duracaoMaximaEmSegundosDaFaltaDeAgua: int
+         +tempoSimulacaoEmSegundos: int
+         +atualizarDisplayHidrometroEmSegundos: int
++        +diretorioSalvarImagens: String
+     }
+-
++    
++    class Configuracao {
++        -objectMapper: ObjectMapper
++        -configuracaoDTO: ConfiguracaoDTO
++        +Configuracao(objectMapper: ObjectMapper)
++        -carregaArquivo(): void
++        +getConfiguracaoDTO(): ConfiguracaoDTO
++    }
++    
+     class Cano {
+         <<abstract>>
+-        -tipoFluido: TipoFluido
+-        -diametroMM: double
+-        -vazao: double
+-        +Cano(TipoFluido, double, double)
+-        -validaInput(double, String): double
+-        +getVazaoEmMetros(): double
++        #tipoFluido: TipoFluido
++        #diametroMM: double
++        #vazao: double
++        #pressao: double
++        +Cano(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double)
++        -validaInput(input: double, fieldName: String): double
++        -validaVazao(vazao: double): double
++        +getVazao(): double
+         +getRaioEmMetros(): double
+         +getDiametroCanoEmMetros(): double
+         +getTipoFluido(): TipoFluido
+-        +setTipoFluido(TipoFluido): void
++        +setTipoFluido(tipoFluido: TipoFluido): void
++        +getPressao(): double
++        +setVazao(vazao: double): void
++        +setPressao(pressao: double): void
+     }
+-
++    
+     class CanoEntrada {
+-        +CanoEntrada(TipoFluido, double, double)
++        +CanoEntrada(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double)
+     }
+-
++    
+     class CanoSaida {
+-        +CanoSaida(TipoFluido, double, double)
++        +CanoSaida(tipoFluido: TipoFluido, diametroMM: double, vazao: double, pressao: double)
+     }
+-
+-    class TipoFluido {
+-        <<enumeration>>
+-        AGUA
+-        AR
+-    }
+-
+-    class Hidrometro {
+-        -canoEntrada: CanoEntrada
+-        -canoSaida: CanoSaida
+-        -medidor: Medidor
+-        -display: Display
+-        -valorPassagemAguaTotalAtual: double
+-        -tempoAtualSegundos: int
+-        -emFaltaAgua: boolean
+-        -contadorRolado: int
+-        -LIMITE_M3: double
+-        +Hidrometro(CanoEntrada, CanoSaida, Medidor, Display)
+-        +medir(List~FaltaAgua~): void
+-        +getDisplay(): Display
+-    }
+-
++    
+     class Medidor {
+         -FATOR_AR_PORCENTAGEM: int
+-        +Medidor(int)
+-        +calcularPassagemAgua(double, double, TipoFluido): double
++        -pressaoEntradaAnterior: double
++        +Medidor(FATOR_AR_PORCENTAGEM: int)
++        +calcularPassagemAgua(canoEntrada: CanoEntrada, canoSaida: CanoSaida): double
+     }
+-
++    
+     class Display {
+         -imagemHidrometro: BufferedImage
+         -digitos: String
+-        -emFaltaAgua: boolean
++        -nomeArquivoAnterior: String
+         -digitoMilharM3: int
+         -digitoCentenaM3: int
+         -digitoDezenaM3: int
+@@ -270,114 +239,143 @@ classDiagram
+         -ponteiroLitros: int
+         -ponteiroDecimosLitro: int
+         +Display()
+-        +atualizarDisplay(double): void
++        +atualizarValores(volumeTotalM3: double): void
+         +getDisplayFormatado(): String
+-        +atualizarDados(): void
+-        +alertaFaltaDeAgua(boolean): void
+-        +posicaoPonteiros(Graphics2D, int, int, int): void
+-        #paintComponent(Graphics): void
++        #paintComponent(g: Graphics): void
++        +posicaoPonteiros(g2d: Graphics2D, centerX: int, centerY: int, digito: int): void
++        +salvarImagemDoDisplay(diretorio: String): void
+     }
+-
+-    class JPanel {
+-        <<external>>
++    
++    class PainelControleObserver {
++        <<interface>>
++        +onVazaoEntradaAlterada(novaVazao: double): void
+     }
+-
+-    class Simulador {
+-        -configuracao: Configuracao
+-        -hidrometro: Hidrometro
+-        +Simulador(Configuracao, Hidrometro)
+-        +execute(): void
++    
++    class PainelControle {
++        -observers: List~PainelControleObserver~
++        -inputVazao: JTextField
++        -labelInfo: JLabel
++        -botaoAtualizar: JButton
++        -labelStatusAgua: JLabel
++        -labelPressaoEntrada: JLabel
++        +PainelControle(vazaoEntrada: double)
++        -addListeners(): void
++        +addObserver(observer: PainelControleObserver): void
++        +removeObserver(observer: PainelControleObserver): void
++        -notificarVazao(): void
++        +atualizarInfo(texto: String): void
++        +atualizarStatusSimulacao(emFaltaAgua: boolean, pressaoAtual: double): void
+     }
+-
++    
+     class FaltaAgua {
+         -inicioEmSegundos: int
+         -fimSegundos: int
+         -faltasDeAgua: List~FaltaAgua~
+         -random: Random
+-        +FaltaAgua(int, int)
+-        +gerarFaltaDeAgua(int, int, int): void
++        +FaltaAgua(inicioEmSegundos: int, duracaoEmSegundos: int)
++        +gerarFaltaDeAgua(vezes: int, duracaoMinimaEmSegundos: int, duracaoMaximaEmSegundos: int): void
+         +getFaltasDeAgua(): List~FaltaAgua~
+         +getInicioEmSegundos(): int
+         +getFimSegundos(): int
+     }
+-
+-    %% Relacionamentos com Cardinalidades
+-    Main "1" --> "1" Configuracao : usa
+-    Main "1" --> "1" Simulador : cria
+-
+-    Configuracao "1" --> "1" ConfiguracaoDTO : cont├®m
+-    Configuracao "1" --> "1" ObjectMapper : usa
+-
+-    CanoEntrada "1" --|> "1" Cano : herda
+-    CanoSaida "1" --|> "1" Cano : herda
+-
+-    Cano "1" --> "1" TipoFluido : usa
+-
+-    Display "1" --|> "1" JPanel : herda
+-
+-    Hidrometro "1" --> "1" CanoEntrada : possui
+-    Hidrometro "1" --> "1" CanoSaida : possui
+-    Hidrometro "1" --> "1" Medidor : possui
+-    Hidrometro "1" --> "1" Display : possui
+-    Hidrometro "1" --> "0..*" FaltaAgua : usa
+-
+-    Simulador "1" --> "1" Hidrometro : controla
+-    Simulador "1" --> "1" Configuracao : usa
+-
+-    FaltaAgua "1" --> "0..*" FaltaAgua : cont├®m lista
++    
++    class Hidrometro {
++        -canoEntrada: CanoEntrada
++        -canoSaida: CanoSaida
++        -medidor: Medidor
++        -display: Display
++        -valorPassagemAguaTotalAtual: double
++        -tempoAtualSegundos: int
++        -emFaltaAgua: boolean
++        -contadorRolado: int
++        -LIMITE_M3: double
++        +Hidrometro(canoEntrada: CanoEntrada, canoSaida: CanoSaida, medidor: Medidor, display: Display)
++        +medir(faltaAguaListAgua: List~FaltaAgua~): void
++        +getDisplay(): Display
++        +getValorPassagemAguaTotalAtual(): double
++        +getCanoEntrada(): CanoEntrada
++        +emFaltaDeAgua(): boolean
++    }
++    
++    class Simulador {
++        -configuracao: Configuracao
++        -hidrometro: Hidrometro
++        -eventoFaltaAgua: FaltaAgua
++        -painelControle: PainelControle
++        -frame: JFrame
++        +Simulador(configuracao: Configuracao, hidrometro: Hidrometro, painelControle: PainelControle)
++        +execute(): void
++        +onVazaoEntradaAlterada(novaVazao: double): void
++    }
++    
++    %% Relacionamentos de Heran├ºa
++    Cano <|-- CanoEntrada
++    Cano <|-- CanoSaida
++    
++    %% Relacionamentos de Implementa├º├úo
++    PainelControleObserver <|.. Simulador
++    
++    %% Relacionamentos de Composi├º├úo (com cardinalidades)
++    Hidrometro "1" *-- "1" CanoEntrada : cont├®m
++    Hidrometro "1" *-- "1" CanoSaida : cont├®m
++    Hidrometro "1" *-- "1" Medidor : cont├®m
++    Hidrometro "1" *-- "1" Display : cont├®m
++    
++    Simulador "1" *-- "1" Configuracao : cont├®m
++    Simulador "1" *-- "1" Hidrometro : cont├®m
++    Simulador "1" *-- "1" FaltaAgua : cont├®m
++    Simulador "1" *-- "1" PainelControle : cont├®m
++    
++    Configuracao "1" *-- "1" ConfiguracaoDTO : cont├®m
++    
++    %% Relacionamentos de Agrega├º├úo (com cardinalidades)
++    PainelControle "1" o-- "0..*" PainelControleObserver : observa
++    
++    %% Relacionamentos de Depend├¬ncia (com cardinalidades)
++    Cano "1" ..> "1" TipoFluido : usa
++    Medidor "1" ..> "1" CanoEntrada : usa para c├ílculo
++    Medidor "1" ..> "1" CanoSaida : usa para c├ílculo
++    Medidor "1" ..> "1" TipoFluido : usa
++    Hidrometro "1" ..> "0..*" FaltaAgua : usa em medir()
++    Main "1" ..> "1" Configuracao : cria
++    Main "1" ..> "1" Simulador : cria e executa
+ ```
+ 
+-### ­ƒöì **Principais Relacionamentos Explicados:**
+-
+-1. **Main (1) ÔåÆ Configuracao (1)**: Uma inst├óncia do Main utiliza exatamente uma inst├óncia de Configuracao
+-2. **Hidrometro (1) ÔåÆ Display (1)**: Cada hidr├┤metro possui exatamente um display
+-3. **Hidrometro (1) ÔåÆ FaltaAgua (0..*)**: Um hidr├┤metro pode processar zero ou muitos eventos de falta d'├ígua
+-4. **Display (1) --|> JPanel (1)**: Display herda de JPanel (heran├ºa de biblioteca externa)
+-5. **FaltaAgua (1) ÔåÆ FaltaAgua (0..*)**: Uma inst├óncia FaltaAgua gerencia uma lista de eventos
++**Legenda das Cardinalidades:**
++- `1` = exatamente um
++- `0..*` = zero ou muitos  
++- `1..*` = um ou muitos
+ 
+ ## ­ƒÅø´©Å Arquitetura do Sistema
+ 
+-### **Camadas da Aplica├º├úo:**
+-
+-1. **Camada de Apresenta├º├úo (`ui/`)**
+-   - `Display.java` - Interface gr├ífica do hidr├┤metro
+-   - Respons├ível pela visualiza├º├úo e intera├º├úo com usu├írio
+-
+-2. **Camada de Neg├│cio (`core/`)**
+-   - `Hidrometro.java` - L├│gica principal do sistema
+-   - `Medidor.java` - Algoritmos de c├ílculo
+-   - `Simulador.java` - Controle de simula├º├úo
+-
+-3. **Camada de Dados (`config/`, `dto/`)**
+-   - `Configuracao.java` - Acesso a configura├º├Áes
+-   - `ConfiguracaoDTO.java` - Estrutura de dados
+-
+-4. **Camada de Dom├¡nio (`abstracts/`, `components/`)**
+-   - `Cano.java` - Modelagem abstrata
+-   - `CanoEntrada.java`, `CanoSaida.java` - Implementa├º├Áes espec├¡ficas
++A aplica├º├úo ├® dividida em camadas para separar as responsabilidades:
+ 
+-## ­ƒôØ Responsabilidades das Classes
++1.  **Camada de Apresenta├º├úo (`ui/`)**: Respons├ível pela interface com o usu├írio.
++    -   `Display`: Mostra o hidr├┤metro com d├¡gitos e ponteiros visuais.
++    -   `PainelControle`: Permite a intera├º├úo do usu├írio e exibe status em tempo real.
+ 
+-### ­ƒöº Core Components
+-- **Hidrometro:** Coordena a medi├º├úo de consumo e integra todos os componentes
+-- **Medidor:** Executa c├ílculos de volume baseado nos canos de entrada e sa├¡da
+-- **Display:** Apresenta informa├º├Áes do consumo ao usu├írio
+-- **Cano (Abstract):** Define comportamento base para os canos do sistema
++2.  **Camada de Neg├│cio/Core (`core/`)**: Cont├®m a l├│gica principal da simula├º├úo.
++    -   `Simulador`: Orquestra o tempo, eventos e coordena a simula├º├úo.
++    -   `Hidrometro`: Modela o objeto principal, gerencia estado e medi├º├Áes.
++    -   `Medidor`: Encapsula os algoritmos de c├ílculo de volume e press├úo.
+ 
+-### ÔÜÖ´©Å Configuration
+-- **Configuracao:** Gerencia carregamento, valida├º├úo e acesso aos dados de configura├º├úo
+-- **ConfiguracaoDTO:** Cont├®m todos os par├metros de configura├º├úo do sistema (dados puros)
++3.  **Camada de Dom├¡nio (`components/`, `abstracts/`, `utils/`, `events/`)**: Modela os objetos e conceitos do problema.
++    -   `Cano`, `CanoEntrada`, `CanoSaida`: Representam os componentes f├¡sicos do sistema.
++    -   `TipoFluido`: Define os tipos de fluido poss├¡veis (├üGUA/AR).
++    -   `FaltaAgua`: Gerencia eventos de interrup├º├úo no fornecimento.
+ 
+-### ­ƒÄ» Events
+-- **FaltaAgua:** Simula cen├írios realistas de interrup├º├úo no fornecimento
++4.  **Camada de Infraestrutura/Dados (`config/`, `dto/`)**: Lida com a persist├¬ncia e o transporte de dados.
++    -   `Configuracao`: Carrega e gerencia o arquivo `config.json`.
++    -   `ConfiguracaoDTO`: Record imut├ível para transportar dados de configura├º├úo.
+ 
+-### ­ƒÄ« Simulation
+-- **Simulador:** Controla o fluxo temporal e execu├º├úo da simula├º├úo
+-- **Main:** Inicializa e coordena toda a aplica├º├úo
++### **Fluxo de Execu├º├úo:**
+ 
+-1. **Inicializa├º├úo**: `Main` carrega configura├º├Áes e cria todas as depend├¬ncias.
+-2. **Setup**: `Simulador` configura timers e eventos de falta d'├ígua.
+-3. **Execu├º├úo**: Loop principal atualiza medi├º├Áes, display e UI a cada segundo.
+-4. **Intera├º├úo**: `PainelControle` permite altera├º├úo de par├metros em tempo real.
+-5. **Finaliza├º├úo**: Simula├º├úo encerra automaticamente ap├│s tempo configurado.
++1. **Inicializa├º├úo**: `Main` carrega configura├º├Áes e cria todas as depend├¬ncias.
++2. **Setup**: `Simulador` configura timers e eventos de falta d'├ígua.
++3. **Execu├º├úo**: Loop principal atualiza medi├º├Áes, display e UI a cada segundo.
++4. **Intera├º├úo**: `PainelControle` permite altera├º├úo de par├metros em tempo real.
++5. **Finaliza├º├úo**: Simula├º├úo encerra automaticamente ap├│s tempo configurado.
+ 
+ ---
+ 
+-*Desenvolvido como projeto para a disciplina de Padr├Áes de Projeto em Java 21+*
++*Desenvolvido como projeto para a disciplina de Padr├Áes de Projeto em Java 21+*
+\ No newline at end of file
+diff --git a/config.json b/config.json
+index 87ddf25..8f018f2 100644
+--- a/config.json
++++ b/config.json
+@@ -2,11 +2,14 @@
+   "diametroCanoEntradaEmMilimetros": 20.0,
+   "diametroCanoSaidaEmMilimetros": 20.0,
+   "fatorPorcentagemArAConsiderar": 10,
+-  "vazaoEmMilimetrosPorSegundoEntrada": 100.0,
+-  "vazaoEmMilimetrosPorSegundoSaida": 100.0,
++  "vazaoEmLitrosPorSegundoEntrada": 2.0,
++  "vazaoEmLitrosPorSegundoSaida": 2.0,
++  "pressaoMinima": 1,
++  "pressaoMaxima": 5,
+   "quantasVezesDeveFaltarAguaPorDia": 1,
+   "duracaoMinimaEmSegundosDaFaltaDeAgua": 2,
+   "duracaoMaximaEmSegundosDaFaltaDeAgua": 5,
+   "tempoSimulacaoEmSegundos": 30,
+-  "atualizarDisplayHidrometroEmSegundos": 1
++  "atualizarDisplayHidrometroEmSegundos": 1,
++  "diretorioSalvarImagens": "./Medi├º├Áes_"
+ }
+\ No newline at end of file
+diff --git a/docs/Simulador Hidrometro v2 - Diagrama UML.docx.pdf b/docs/Simulador Hidrometro v2 - Diagrama UML.docx.pdf
+new file mode 100644
+index 0000000..3c71909
+--- /dev/null
++++ b/docs/Simulador Hidrometro v2 - Diagrama UML.docx.pdf	
+@@ -0,0 +1,15 @@
++INSTITUTO FEDERAL DE EDUCA├ç├âO, CI├èNCIA E TECNOLOGIA DA PARA├ìBA
++                                   CAMPUS CAMPINA GRANDE
++
++               CURSO SUPERIOR EM ENGENHARIA DE COMPUTA├ç├âO
++                             DISCIPLINA PADR├òES DE PROJETOS
++
++                             JO├âO PEDRO DO NASCIMENTO LIMA
++
++   DIAGRAMA UML DO SIMULADOR DE HIDR├öMETRO ANAL├ôGICO (SHA)
++                                               VERS├âO 2.0.0
++
++                                        CAMPINA GRANDE-PB
++                                                     2025
++Voc├¬ pode ver melhor no modo interativo aqui: joaopedrodevl/Simulador-Hidrometro
++
+diff --git a/painel.png b/painel.png
+new file mode 100644
+index 0000000..52204d6
+Binary files /dev/null and b/painel.png differ
+diff --git a/src/main/java/br/com/hidrometro/Main.java b/src/main/java/br/com/hidrometro/Main.java
+index 0af88d2..1dc7e30 100644
+--- a/src/main/java/br/com/hidrometro/Main.java
++++ b/src/main/java/br/com/hidrometro/Main.java
+@@ -4,6 +4,7 @@ import br.com.hidrometro.config.Configuracao;
+ import br.com.hidrometro.core.*;
+ import br.com.hidrometro.core.components.*;
+ import br.com.hidrometro.core.ui.Display;
++import br.com.hidrometro.core.ui.PainelControle;
+ import br.com.hidrometro.utils.TipoFluido;
+ import com.fasterxml.jackson.databind.ObjectMapper;
+ 
+@@ -15,12 +16,13 @@ public class Main {
+     }
+ 
+     private static Simulador getSimulador(Configuracao configuracao) throws Exception {
+-        CanoEntrada canoEntrada = new CanoEntrada(TipoFluido.AGUA, configuracao.getConfiguracaoDTO().diametroCanoEntradaEmMilimetros(), configuracao.getConfiguracaoDTO().vazaoEmMilimetrosPorSegundoEntrada());
+-        CanoSaida canoSaida = new CanoSaida(TipoFluido.AGUA, configuracao.getConfiguracaoDTO().diametroCanoSaidaEmMilimetros(), configuracao.getConfiguracaoDTO().vazaoEmMilimetrosPorSegundoSaida());
++        CanoEntrada canoEntrada = new CanoEntrada(TipoFluido.AGUA, configuracao.getConfiguracaoDTO().diametroCanoEntradaEmMilimetros(), configuracao.getConfiguracaoDTO().vazaoEmLitrosPorSegundoEntrada(), configuracao.getConfiguracaoDTO().pressaoMinima());
++        CanoSaida canoSaida = new CanoSaida(TipoFluido.AGUA, configuracao.getConfiguracaoDTO().diametroCanoSaidaEmMilimetros(), configuracao.getConfiguracaoDTO().vazaoEmLitrosPorSegundoSaida(), configuracao.getConfiguracaoDTO().pressaoMaxima());
+         Medidor medidor = new Medidor(configuracao.getConfiguracaoDTO().fatorPorcentagemArAConsiderar());
+         Display display = new Display();
+         Hidrometro hidrometro = new Hidrometro(canoEntrada, canoSaida, medidor, display);
++        PainelControle painelControle = new PainelControle(configuracao.getConfiguracaoDTO().vazaoEmLitrosPorSegundoEntrada());
+ 
+-        return new Simulador(configuracao, hidrometro);
++        return new Simulador(configuracao, hidrometro, painelControle);
+     }
+ }
+\ No newline at end of file
+diff --git a/src/main/java/br/com/hidrometro/core/Simulador.java b/src/main/java/br/com/hidrometro/core/Simulador.java
+index 072c88a..42411a5 100644
+--- a/src/main/java/br/com/hidrometro/core/Simulador.java
++++ b/src/main/java/br/com/hidrometro/core/Simulador.java
+@@ -3,6 +3,8 @@ package br.com.hidrometro.core;
+ import br.com.hidrometro.config.Configuracao;
+ import br.com.hidrometro.core.components.Hidrometro;
+ import br.com.hidrometro.core.events.FaltaAgua;
++import br.com.hidrometro.core.ui.PainelControle;
++import br.com.hidrometro.core.ui.PainelControleObserver;
+ 
+ import javax.swing.*;
+ import java.time.LocalDateTime;
+@@ -11,16 +13,18 @@ import java.util.concurrent.Executors;
+ import java.util.concurrent.ScheduledExecutorService;
+ import java.util.concurrent.TimeUnit;
+ 
+-public class Simulador {
++public class Simulador implements PainelControleObserver {
+     private final Configuracao configuracao;
+     private final Hidrometro hidrometro;
+     private final FaltaAgua eventoFaltaAgua;
++    private final PainelControle painelControle;
+ 
+     private final JFrame frame;
+ 
+-    public Simulador(Configuracao configuracao, Hidrometro hidrometro) {
++    public Simulador(Configuracao configuracao, Hidrometro hidrometro, PainelControle painelControle) {
+         this.configuracao = configuracao;
+         this.hidrometro = hidrometro;
++        this.painelControle = painelControle;
+         this.eventoFaltaAgua = new FaltaAgua(this.configuracao.getConfiguracaoDTO().duracaoMinimaEmSegundosDaFaltaDeAgua(), this.configuracao.getConfiguracaoDTO().duracaoMaximaEmSegundosDaFaltaDeAgua());
+ 
+         frame = new JFrame("Simulador de Hidr├┤metro " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+@@ -29,6 +33,9 @@ public class Simulador {
+         frame.pack();
+         frame.setLocationRelativeTo(null);
+         frame.setVisible(true);
++
++        this.painelControle.setVisible(true);
++        this.painelControle.addObserver(this);
+     }
+ 
+     public void execute() {
+@@ -41,12 +48,23 @@ public class Simulador {
+ 
+             scheduler.scheduleAtFixedRate(() -> {
+                 System.out.println("Atualizando display a cada 1s");
+-                hidrometro.medir(this.eventoFaltaAgua.getFaltasDeAgua());
++                try {
++                    this.hidrometro.medir(this.eventoFaltaAgua.getFaltasDeAgua());
++
++                    this.hidrometro.getDisplay().salvarImagemDoDisplay(this.configuracao.getConfiguracaoDTO().diretorioSalvarImagens());
++                } catch (Exception e) {
++                    throw new RuntimeException(e);
++                }
++            }, 0, 10, TimeUnit.MILLISECONDS);
++
++            scheduler.scheduleAtFixedRate(() -> {
++                this.painelControle.atualizarStatusSimulacao(this.hidrometro.emFaltaDeAgua(), this.hidrometro.getCanoEntrada().getPressao());
+             }, 0, 1, TimeUnit.SECONDS);
+ 
+             scheduler.scheduleAtFixedRate(() -> {
+                 System.out.println("Mostrando Display!");
+-                SwingUtilities.invokeLater(() -> this.hidrometro.getDisplay().atualizarDados());
++                SwingUtilities.invokeLater(() -> this.hidrometro.getDisplay().atualizarValores(this.hidrometro.getValorPassagemAguaTotalAtual()));
++
+                 frame.setTitle("Simulador de Hidr├┤metro " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+             }, 0, tempoDisplay, TimeUnit.SECONDS);
+ 
+@@ -61,4 +79,11 @@ public class Simulador {
+         } catch (IllegalArgumentException ignored) {}
+ 
+     }
++
++    @Override
++    public void onVazaoEntradaAlterada(double novaVazao) throws Exception {
++        System.out.println("PAR├éMETRO ALTERADO: nova vaz├úo de entrada: " +  novaVazao);
++        this.hidrometro.getCanoEntrada().setVazao(novaVazao);
++        painelControle.atualizarInfo("Vaz├úo alterada/limitada em " + this.hidrometro.getCanoEntrada().getVazao() + " l/s");
++    }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/abstracts/Cano.java b/src/main/java/br/com/hidrometro/core/abstracts/Cano.java
+index 1dca468..3ef7dbe 100644
+--- a/src/main/java/br/com/hidrometro/core/abstracts/Cano.java
++++ b/src/main/java/br/com/hidrometro/core/abstracts/Cano.java
+@@ -5,12 +5,14 @@ import br.com.hidrometro.utils.TipoFluido;
+ public abstract class Cano {
+     private TipoFluido tipoFluido;
+     private final double diametroMM;
+-    private final double vazao;
++    private double vazao;
++    private double pressao;
+ 
+-    public Cano(TipoFluido tipoFluido, double diametroMM, double vazao) throws Exception {
++    public Cano(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao) throws Exception {
+         this.tipoFluido = tipoFluido;
+         this.diametroMM = validaInput(diametroMM, "Di├ómetro MM");
+-        this.vazao = validaInput(vazao, "Vaz├úo");
++        this.vazao = validaVazao(vazao);
++        this.pressao = validaInput(pressao, "Press├úo");
+     }
+ 
+     private double validaInput(double input, String fieldName) throws Exception {
+@@ -21,8 +23,14 @@ public abstract class Cano {
+         return input;
+     }
+ 
+-    public double getVazaoEmMetros() {
+-        return vazao / 1000.0;
++    private double validaVazao(double vazao) throws Exception {
++        if (vazao < 0) return 0;
++        if (vazao > 100) return 100.0;
++        return vazao;
++    }
++
++    public double getVazao() {
++        return vazao;
+     }
+ 
+     public double getRaioEmMetros() {
+@@ -40,4 +48,16 @@ public abstract class Cano {
+     public void setTipoFluido(TipoFluido tipoFluido) {
+         this.tipoFluido = tipoFluido;
+     }
++
++    public double getPressao() {
++        return this.pressao;
++    }
++
++    public void setVazao(double vazao) throws Exception {
++        this.vazao = validaVazao(vazao);
++    }
++
++    public void setPressao(double pressao) {
++        this.pressao = pressao;
++    }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java b/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java
+index ab6e47a..0ffbbaf 100644
+--- a/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java
++++ b/src/main/java/br/com/hidrometro/core/components/CanoEntrada.java
+@@ -4,7 +4,7 @@ import br.com.hidrometro.core.abstracts.Cano;
+ import br.com.hidrometro.utils.TipoFluido;
+ 
+ public class CanoEntrada extends Cano {
+-    public CanoEntrada(TipoFluido tipoFluido, double diametroMM, double vazao) throws Exception {
+-        super(tipoFluido, diametroMM, vazao);
++    public CanoEntrada(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao) throws Exception {
++        super(tipoFluido, diametroMM, vazao, pressao);
+     }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/components/CanoSaida.java b/src/main/java/br/com/hidrometro/core/components/CanoSaida.java
+index 2a8d3c8..cdd4911 100644
+--- a/src/main/java/br/com/hidrometro/core/components/CanoSaida.java
++++ b/src/main/java/br/com/hidrometro/core/components/CanoSaida.java
+@@ -4,7 +4,7 @@ import br.com.hidrometro.core.abstracts.Cano;
+ import br.com.hidrometro.utils.TipoFluido;
+ 
+ public class CanoSaida extends Cano {
+-    public CanoSaida(TipoFluido tipoFluido, double diametroMM, double vazao) throws Exception {
+-        super(tipoFluido, diametroMM, vazao);
++    public CanoSaida(TipoFluido tipoFluido, double diametroMM, double vazao, double pressao) throws Exception {
++        super(tipoFluido, diametroMM, vazao, pressao);
+     }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/components/Hidrometro.java b/src/main/java/br/com/hidrometro/core/components/Hidrometro.java
+index 45a1d41..705b121 100644
+--- a/src/main/java/br/com/hidrometro/core/components/Hidrometro.java
++++ b/src/main/java/br/com/hidrometro/core/components/Hidrometro.java
+@@ -26,7 +26,7 @@ public class Hidrometro {
+         this.display = display;
+     }
+ 
+-    public void medir(List<FaltaAgua> faltaAguaListAgua) {
++    public void medir(List<FaltaAgua> faltaAguaListAgua) throws Exception {
+         tempoAtualSegundos++;
+ 
+         boolean deveEstarEmFalta = false;
+@@ -38,32 +38,43 @@ public class Hidrometro {
+             }
+         }
+ 
+-        if  (deveEstarEmFalta && !emFaltaAgua) {
++        if  ((deveEstarEmFalta && !emFaltaAgua) || this.canoEntrada.getPressao() == 0.0) {
+             canoEntrada.setTipoFluido(TipoFluido.AR);
+             canoSaida.setTipoFluido(TipoFluido.AR);
+             emFaltaAgua = true;
+-            System.out.println("ÔÜá´©Å FALTA DE ├üGUA!");
+-            this.display.alertaFaltaDeAgua(true);
++            System.out.println("FALTA DE ├üGUA!");
+         } else if (!deveEstarEmFalta && emFaltaAgua) {
+             canoEntrada.setTipoFluido(TipoFluido.AGUA);
+             canoSaida.setTipoFluido(TipoFluido.AGUA);
+             emFaltaAgua = false;
+-            this.display.alertaFaltaDeAgua(false);
+-            System.out.println("Ô£à ├üGUA RESTABELECIDA!");
++            System.out.println("├üGUA RESTABELECIDA!");
+         }
+ 
+-        valorPassagemAguaTotalAtual += this.medidor.calcularPassagemAgua(canoEntrada.getRaioEmMetros(), canoEntrada.getVazaoEmMetros(), canoEntrada.getTipoFluido());
++        valorPassagemAguaTotalAtual += this.medidor.calcularPassagemAgua(canoEntrada, canoSaida);
+ 
+         if (valorPassagemAguaTotalAtual >= LIMITE_M3) {
+             valorPassagemAguaTotalAtual = valorPassagemAguaTotalAtual - LIMITE_M3;
+             this.contadorRolado++;
+-            System.out.println("­ƒöä CONTADOR ROLADO! Volume excedeu " + LIMITE_M3 + " m┬│");
++            System.out.println("CONTADOR ROLADO! Volume excedeu " + LIMITE_M3 + " m┬│");
+         }
+ 
+-        display.atualizarDisplay(valorPassagemAguaTotalAtual);
++        System.out.println(display.getDisplayFormatado());
++        display.atualizarValores(valorPassagemAguaTotalAtual);
+     }
+ 
+     public Display getDisplay() {
+         return display;
+     }
++
++    public double getValorPassagemAguaTotalAtual() {
++        return valorPassagemAguaTotalAtual;
++    }
++
++    public CanoEntrada getCanoEntrada() {
++        return canoEntrada;
++    }
++
++    public boolean emFaltaDeAgua() {
++        return this.emFaltaAgua;
++    }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/components/Medidor.java b/src/main/java/br/com/hidrometro/core/components/Medidor.java
+index cd93ad3..4eb1ee3 100644
+--- a/src/main/java/br/com/hidrometro/core/components/Medidor.java
++++ b/src/main/java/br/com/hidrometro/core/components/Medidor.java
+@@ -2,17 +2,26 @@ package br.com.hidrometro.core.components;
+ 
+ import br.com.hidrometro.utils.TipoFluido;
+ 
++import java.util.Random;
++
+ public class Medidor {
+     private final int FATOR_AR_PORCENTAGEM;
++    private static double pressaoEntradaAnterior = 0.0;
+ 
+     public Medidor(int FATOR_AR_PORCENTAGEM) {
+         this.FATOR_AR_PORCENTAGEM = FATOR_AR_PORCENTAGEM;
+     }
+ 
+-    public double calcularPassagemAgua(double raioCanoEntradaEmMetros, double vazaoMetrosPorSegundo, TipoFluido tipoFluido) {
+-        double areaEntradaM2 = Math.PI * Math.pow(raioCanoEntradaEmMetros, 2); // m┬▓
+-        double vazaoVolumetrica = areaEntradaM2 * (vazaoMetrosPorSegundo * 100) * 1000; // vazao * 100 - Para a simula├º├úo ficar mais r├ípida - l/s
++    public double calcularPassagemAgua(CanoEntrada canoEntrada, CanoSaida canoSaida) throws Exception {
++        if (pressaoEntradaAnterior == 0.0) {
++            pressaoEntradaAnterior = canoEntrada.getPressao();
++        }
++
++        double pressaoAleatoria = new Random().nextDouble(pressaoEntradaAnterior, canoSaida.getPressao());
++        System.out.println("Pressao bar " + pressaoAleatoria);
++        double vazaoVolumetrica = ((canoEntrada.getVazao() / 100) * pressaoAleatoria); // l/s
+ 
+-        return tipoFluido == TipoFluido.AGUA ? vazaoVolumetrica : vazaoVolumetrica * (FATOR_AR_PORCENTAGEM / 100.0);
++        canoEntrada.setPressao(pressaoAleatoria);
++        return canoEntrada.getTipoFluido() == TipoFluido.AGUA ? vazaoVolumetrica : vazaoVolumetrica * (FATOR_AR_PORCENTAGEM / 100.0);
+     }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/ui/Display.java b/src/main/java/br/com/hidrometro/core/ui/Display.java
+index 62e98d7..fb9c7f8 100644
+--- a/src/main/java/br/com/hidrometro/core/ui/Display.java
++++ b/src/main/java/br/com/hidrometro/core/ui/Display.java
+@@ -4,13 +4,14 @@ import javax.imageio.ImageIO;
+ import javax.swing.*;
+ import java.awt.*;
+ import java.awt.image.BufferedImage;
++import java.io.File;
+ import java.io.IOException;
+ import java.util.Objects;
+ 
+ public class Display extends JPanel {
+     private static BufferedImage imagemHidrometro;
+     private String digitos = "000000";
+-    private boolean emFaltaAgua;
++    private static String nomeArquivoAnterior = "";
+ 
+     private int digitoMilharM3;
+     private int digitoCentenaM3;
+     private int digitoDezenaM3;
+     private int digitoUnidadeM3;
+     private int digitoCentenaLitros;
+     private int digitoDezenaLitros;
+     private int ponteiroLitros; // 0,001 m┬│
+     private int ponteiroDecimosLitro; // 0,0001 m┬│
+ 
+-    public void atualizarDisplay(double volumeTotalM3) {
++    public void atualizarValores(double volumeTotalM3) {
+         long volumeEmDecimosLitro = (long) Math.floor(volumeTotalM3 * 10);
+ 
+         ponteiroDecimosLitro = (int) (volumeEmDecimosLitro % 10);
+ 
+         digitoDezenaLitros = (int) (volumeEmDecimosLitro / 10 % 10);
+         digitoCentenaLitros = (int) (volumeEmDecimosLitro / 100 % 10);
+ 
+         digitoUnidadeM3 = (int) (volumeEmDecimosLitro / 1000 % 10);
+         digitoDezenaM3 = (int) (volumeEmDecimosLitro / 10000 % 10);
+         digitoCentenaM3 = (int) (volumeEmDecimosLitro / 100000 % 10);
+         digitoMilharM3 = (int) (volumeEmDecimosLitro / 1000000 % 10);
+ 
+-        System.out.println(this.getDisplayFormatado());
++        this.digitos = String.format("%d%d%d%d%d%d",
++                digitoMilharM3, digitoCentenaM3, digitoDezenaM3,
++                digitoUnidadeM3, digitoCentenaLitros, digitoDezenaLitros);
++
++        repaint();
+     }
+ 
+     public String getDisplayFormatado() {
+@@ -75,13 +80,6 @@ public class Display extends JPanel {
+         setPreferredSize(new Dimension(862, 660));
+     }
+ 
+-    public void atualizarDados() {
+-        this.digitos = digitoMilharM3 + Integer.toString(digitoCentenaM3)
+-                + digitoDezenaM3 + digitoUnidadeM3
+-                + digitoCentenaLitros + digitoDezenaLitros;
+-        repaint();
+-    }
+-
+     @Override
+     protected void paintComponent(Graphics g) {
+         super.paintComponent(g);
+@@ -102,12 +100,6 @@ public class Display extends JPanel {
+             g.drawString(String.valueOf(digitos.charAt(i)), xBase + i * espaco, yDigitos);
+         }
+ 
+-        if (this.emFaltaAgua) {
+-            g.setColor(Color.RED);
+-            g.setFont(new Font("Arial", Font.BOLD, 16));
+-            g.drawString("Faltando ├ígua.", 10, 20);
+-        }
+-
+         Graphics2D g2d = (Graphics2D) g.create();
+ 
+         // Ponteiro ├ígua Decimos de Litro (do Meio)
+@@ -117,10 +109,6 @@ public class Display extends JPanel {
+         posicaoPonteiros(g2d, 555, 415, ponteiroLitros);
+     }
+ 
+-    public void alertaFaltaDeAgua(boolean emFaltaAgua) {
+-        this.emFaltaAgua = emFaltaAgua;
+-    }
+-
+     public void posicaoPonteiros(Graphics2D g2d, int centerX, int centerY, int digito) {
+         double angulo = Math.toRadians(digito * 36 - 90);
+         int TAMANHO_PONTEIRO = 30;
+@@ -131,4 +119,37 @@ public class Display extends JPanel {
+         g2d.setStroke(new BasicStroke(5));
+         g2d.drawLine(centerX, centerY, pontX, pontY);
+     }
++
++    public void salvarImagemDoDisplay(String diretorio) {
++        if (getWidth() <= 0 || getHeight() <= 0) return;
++        if (this.digitos.equals("000000")) return;
++
++        BufferedImage imagemHidrometro = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
++
++        Graphics2D g2d = imagemHidrometro.createGraphics();
++
++        this.paint(g2d);
++
++        g2d.dispose();
++
++        try {
++            File diretorioDestino = new File(diretorio);
++            if (!diretorioDestino.exists()) {
++                diretorioDestino.mkdirs();
++            }
++
++            String nomeArquivo = String.format("%d%d.jpeg", digitoCentenaLitros, digitoDezenaLitros);
++
++            if (!nomeArquivo.equals(nomeArquivoAnterior)) {
++                File arquivoDeSaida = new File(diretorio, nomeArquivo);
++
++                ImageIO.write(imagemHidrometro, "jpeg", arquivoDeSaida);
++                System.out.println("Imagem do display salva em: " + arquivoDeSaida.getAbsolutePath());
++                nomeArquivoAnterior = nomeArquivo;
++            }
++        } catch (IOException e) {
++            System.err.println("Erro ao salvar a imagem do display: " + e.getMessage());
++            e.printStackTrace();
++        }
++    }
+ }
+diff --git a/src/main/java/br/com/hidrometro/core/ui/PainelControle.java b/src/main/java/br/com/hidrometro/core/ui/PainelControle.java
+new file mode 100644
+index 0000000..589cf1f
+--- /dev/null
++++ b/src/main/java/br/com/hidrometro/core/ui/PainelControle.java
+@@ -0,0 +1,118 @@
++package br.com.hidrometro.core.ui;
++
++import javax.swing.*;
++import java.awt.*;
++import java.awt.event.ActionEvent;
++import java.awt.event.ActionListener;
++import java.util.ArrayList;
++import java.util.List;
++
++public class PainelControle extends JFrame {
++
++    private final List<PainelControleObserver> observers = new ArrayList<>();
++
++    private final JTextField inputVazao;
++    private final JLabel labelInfo;
++    private final JButton botaoAtualizar;
++
++    private JLabel labelStatusAgua;
++    private JLabel labelPressaoEntrada;
++
++    public PainelControle(double vazaoEntrada) {
++        setTitle("Painel de Controle");
++        setSize(400, 200);
++        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
++        setLocation(1710, 170);
++
++        JPanel panel = new JPanel(new GridBagLayout());
++        GridBagConstraints gbc = new GridBagConstraints();
++        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
++
++        gbc.insets = new Insets(5, 5, 5, 5);
++        gbc.fill = GridBagConstraints.HORIZONTAL;
++
++        gbc.gridx = 0;
++        gbc.gridy = 0;
++        gbc.weightx = 0.2; // R├│tulo ocupa menos espa├ºo
++        panel.add(new JLabel("Vaz├úo Entrada (L/s):"), gbc);
++
++        gbc.gridx = 1;
++        gbc.gridy = 0;
++        gbc.weightx = 0.8;
++        inputVazao = new JTextField(Double.toString(vazaoEntrada), 10);
++        panel.add(inputVazao, gbc);
++
++        gbc.gridx = 0;
++        gbc.gridy = 1;
++        gbc.gridwidth = 2;
++        gbc.fill = GridBagConstraints.NONE;
++        gbc.anchor = GridBagConstraints.CENTER;
++        botaoAtualizar = new JButton("Atualizar Vaz├úo");
++        panel.add(botaoAtualizar, gbc);
++
++        gbc.gridx = 0;
++        gbc.gridy = 3;
++        gbc.gridwidth = 2;
++        labelInfo = new JLabel("Clique em 'Atualizar' para aplicar.", SwingConstants.CENTER);
++        panel.add(labelInfo, gbc);
++
++        gbc.gridy = 4;
++        gbc.anchor = GridBagConstraints.LINE_START;
++        gbc.insets = new Insets(15, 5, 5, 5);
++        labelStatusAgua = new JLabel("Status ├ügua: Calculando...");
++        panel.add(labelStatusAgua, gbc);
++
++        gbc.gridy = 5;
++        gbc.insets = new Insets(5, 5, 5, 5);
++        labelPressaoEntrada = new JLabel("Press├úo Entrada: Calculando...");
++        panel.add(labelPressaoEntrada, gbc);
++
++        add(panel);
++
++        addListeners();
++    }
++
++    private void addListeners() {
++        botaoAtualizar.addActionListener(new ActionListener() {
++            @Override
++            public void actionPerformed(ActionEvent e) {
++                notificarVazao();
++                labelInfo.setText("Valores atualizados com sucesso!");
++            }
++        });
++    }
++
++    public void addObserver(PainelControleObserver observer) {
++        observers.add(observer);
++    }
++
++    public void removeObserver(PainelControleObserver observer) {
++        observers.remove(observer);
++    }
++
++    private void notificarVazao() {
++        try {
++            double novaVazao = Double.parseDouble(inputVazao.getText().replace(',', '.'));
++            for (PainelControleObserver observer : observers) {
++                observer.onVazaoEntradaAlterada(novaVazao);
++            }
++        } catch (NumberFormatException ex) {
++            labelInfo.setText("Erro: Valor de vaz├úo inv├ílido.");
++        } catch (Exception e) {
++            throw new RuntimeException(e);
++        }
++    }
++
++    public void atualizarInfo(String texto) {
++        SwingUtilities.invokeLater(() -> labelInfo.setText(texto));
++    }
++
++    public void atualizarStatusSimulacao(boolean emFaltaAgua, double pressaoAtual) {
++        SwingUtilities.invokeLater(() -> {
++            labelStatusAgua.setText("Status ├ügua: " + (emFaltaAgua ? "FALTA DE ├üGUA" : "Normal"));
++            labelStatusAgua.setForeground(emFaltaAgua ? Color.RED : Color.BLACK);
++
++            labelPressaoEntrada.setText(String.format("Press├úo Atual: %.2f bar", pressaoAtual));
++        });
++    }
++}
+\ No newline at end of file
+diff --git a/src/main/java/br/com/hidrometro/core/ui/PainelControleObserver.java b/src/main/java/br/com/hidrometro/core/ui/PainelControleObserver.java
+new file mode 100644
+index 0000000..8efeee7
+--- /dev/null
++++ b/src/main/java/br/com/hidrometro/core/ui/PainelControleObserver.java
+@@ -0,0 +1,5 @@
++package br.com.hidrometro.core.ui;
++
++public interface PainelControleObserver {
++    void onVazaoEntradaAlterada(double novaVazao) throws Exception;
++}
+diff --git a/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java b/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java
+index c145b78..aef80a1 100644
+--- a/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java
++++ b/src/main/java/br/com/hidrometro/dto/ConfiguracaoDTO.java
+@@ -4,11 +4,14 @@ public record ConfiguracaoDTO (
+         double diametroCanoEntradaEmMilimetros,
+         double diametroCanoSaidaEmMilimetros,
+         int fatorPorcentagemArAConsiderar,
+-        double vazaoEmMilimetrosPorSegundoEntrada,
+-        double vazaoEmMilimetrosPorSegundoSaida,
++        double vazaoEmLitrosPorSegundoEntrada,
++        double vazaoEmLitrosPorSegundoSaida,
++        double pressaoMinima,
++        double pressaoMaxima,
+         int quantasVezesDeveFaltarAguaPorDia,
+         int duracaoMinimaEmSegundosDaFaltaDeAgua,
+         int duracaoMaximaEmSegundosDaFaltaDeAgua,
+         int tempoSimulacaoEmSegundos,
+-        int atualizarDisplayHidrometroEmSegundos
++        int atualizarDisplayHidrometroEmSegundos,
++        String diretorioSalvarImagens
+ ) { }
+

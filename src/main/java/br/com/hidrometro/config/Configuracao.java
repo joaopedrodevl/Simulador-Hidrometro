@@ -1,15 +1,21 @@
 package br.com.hidrometro.config;
 
-import br.com.hidrometro.dto.ConfiguracaoDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.io.File;
 import java.io.IOException;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import br.com.hidrometro.dto.ConfiguracaoDTO;
 
 public class Configuracao {
 
     private final ObjectMapper objectMapper;
     private ConfiguracaoDTO configuracaoDTO;
+
+    public Configuracao(ObjectMapper objectMapper, ConfiguracaoDTO config) {
+        this.objectMapper = objectMapper;
+        this.configuracaoDTO = config;
+    }
 
     public Configuracao(ObjectMapper objectMapper) throws IOException {
         this.objectMapper = objectMapper;

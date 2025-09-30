@@ -1,28 +1,42 @@
 package br.com.hidrometro;
 
-import br.com.hidrometro.config.Configuracao;
-import br.com.hidrometro.core.*;
-import br.com.hidrometro.core.components.*;
-import br.com.hidrometro.core.ui.Display;
-import br.com.hidrometro.core.ui.PainelControle;
-import br.com.hidrometro.utils.TipoFluido;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import br.com.hidrometro.config.Configuracao;
+import br.com.hidrometro.core.GerenciadorHidrometros;
+import br.com.hidrometro.dto.ConfiguracaoDTO;
+import br.com.hidrometro.dto.ConfiguracoesMultiplasDTO;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        Configuracao configuracao = new Configuracao(new ObjectMapper());
-        Simulador simulador = getSimulador(configuracao);
-        simulador.execute();
+        ConfiguracoesMultiplasDTO configuracoes = new ConfiguracoesMultiplasDTO();
+        configuracoes.setNumeroHidrometros(5);
+        ObjectMapper mapper = new ObjectMapper();
+        ConfiguracaoDTO configBase = mapper.readValue(mapper.writeValueAsString(new Configuracao(mapper).getConfiguracaoDTO()), ConfiguracaoDTO.class);
+        
+        for (int i = 0; i < configuracoes.getNumeroHidrometros(); i++) {
+            ConfiguracaoDTO config = mapper.readValue(mapper.writeValueAsString(configBase), ConfiguracaoDTO.class);
+            ConfiguracaoDTO novoConfig = new ConfiguracaoDTO(
+                config.diametroCanoEntradaEmMilimetros(),
+                config.diametroCanoSaidaEmMilimetros(),
+                config.fatorPorcentagemArAConsiderar(),
+                config.vazaoEmLitrosPorSegundoEntrada(),
+                config.vazaoEmLitrosPorSegundoSaida(),
+                config.pressaoMinima(),
+                config.pressaoMaxima(),
+                config.quantasVezesDeveFaltarAguaPorDia(),
+                config.duracaoMinimaEmSegundosDaFaltaDeAgua(),
+                config.duracaoMaximaEmSegundosDaFaltaDeAgua(),
+                config.tempoSimulacaoEmSegundos(),
+                config.atualizarDisplayHidrometroEmSegundos(),
+                config.diretorioSalvarImagens() + "/hidrometro" + (i + 1)
+            );
+            configuracoes.addConfiguracao(novoConfig);
+        }
+
+        GerenciadorHidrometros gerenciador = new GerenciadorHidrometros();
+        gerenciador.inicializarHidrometros(configuracoes.getConfiguracoes());
+        gerenciador.iniciarSimulacao();
     }
 
-    private static Simulador getSimulador(Configuracao configuracao) throws Exception {
-        CanoEntrada canoEntrada = new CanoEntrada(TipoFluido.AGUA, configuracao.getConfiguracaoDTO().diametroCanoEntradaEmMilimetros(), configuracao.getConfiguracaoDTO().vazaoEmLitrosPorSegundoEntrada(), configuracao.getConfiguracaoDTO().pressaoMinima());
-        CanoSaida canoSaida = new CanoSaida(TipoFluido.AGUA, configuracao.getConfiguracaoDTO().diametroCanoSaidaEmMilimetros(), configuracao.getConfiguracaoDTO().vazaoEmLitrosPorSegundoSaida(), configuracao.getConfiguracaoDTO().pressaoMaxima());
-        Medidor medidor = new Medidor(configuracao.getConfiguracaoDTO().fatorPorcentagemArAConsiderar());
-        Display display = new Display();
-        Hidrometro hidrometro = new Hidrometro(canoEntrada, canoSaida, medidor, display);
-        PainelControle painelControle = new PainelControle(configuracao.getConfiguracaoDTO().vazaoEmLitrosPorSegundoEntrada());
-
-        return new Simulador(configuracao, hidrometro, painelControle);
-    }
 }

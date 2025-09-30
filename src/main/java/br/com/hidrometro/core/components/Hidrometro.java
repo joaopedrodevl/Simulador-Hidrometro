@@ -1,10 +1,10 @@
 package br.com.hidrometro.core.components;
 
+import java.util.List;
+
 import br.com.hidrometro.core.events.FaltaAgua;
 import br.com.hidrometro.core.ui.Display;
 import br.com.hidrometro.utils.TipoFluido;
-
-import java.util.List;
 
 public class Hidrometro {
     private final CanoEntrada canoEntrada;
@@ -25,6 +25,8 @@ public class Hidrometro {
         this.medidor = medidor;
         this.display = display;
     }
+
+// ...existing code...
 
     public void medir(List<FaltaAgua> faltaAguaListAgua) throws Exception {
         tempoAtualSegundos++;

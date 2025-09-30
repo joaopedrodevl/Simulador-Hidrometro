@@ -22,3 +22,22 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+// Ensure Java compilation uses UTF-8 encoding so source files with accents compile on Windows
+tasks.withType(org.gradle.api.tasks.compile.JavaCompile::class.java).configureEach {
+    options.encoding = "UTF-8"
+}
+
+// Configure Javadoc generation to use UTF-8 as well (prevents unmappable char errors)
+tasks.withType(org.gradle.api.tasks.javadoc.Javadoc::class.java).configureEach {
+    (options as org.gradle.external.javadoc.StandardJavadocDocletOptions).encoding = "UTF-8"
+}
+
+// For the Gradle daemon / forked JVMs, prefer UTF-8 too
+java {
+    withJavadocJar()
+}
+
+tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
+    jvmArgs = listOf("-Dfile.encoding=UTF-8")
+}
