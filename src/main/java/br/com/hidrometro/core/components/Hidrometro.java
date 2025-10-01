@@ -26,8 +26,6 @@ public class Hidrometro {
         this.display = display;
     }
 
-// ...existing code...
-
     public void medir(List<FaltaAgua> faltaAguaListAgua) throws Exception {
         tempoAtualSegundos++;
 
